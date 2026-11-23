@@ -48,6 +48,27 @@ def check():
                     page.screenshot(path=f"screenshots/admin-{width}.png")
             assert not errors, errors
             page.close()
+        context = browser.new_context()
+        url = f"http://127.0.0.1:{server.server_port}/g2/index.html"
+        context.route("**/api/g2/pair", lambda route: route.fulfill(json={"token":"test-session"}))
+        def device_state(route):
+            assert route.request.headers.get("authorization") == "Bearer test-session"
+            route.fulfill(json={"live":True, "moderator":"Alex", "queue":[],
+                                "health":{"receive":"Webhook","send":"Ready"}})
+        context.route("**/api/g2/state", device_state)
+        page = context.new_page()
+        page.goto(url)
+        page.locator("#pair-code").fill("test-code")
+        page.get_by_role("button", name="Connect", exact=True).click()
+        expect(page.locator("#main")).to_be_visible()
+        page.close()
+        page = context.new_page()
+        page.goto(url)
+        expect(page.locator("#main")).to_be_visible()
+        page.get_by_text("Group settings & connection", exact=True).click()
+        page.locator("#change-group").click()
+        expect(page.locator("#pair-form")).to_be_visible()
+        context.close()
         browser.close()
 
 

@@ -90,7 +90,7 @@ Run `npm test` to check the state transitions and Telegram intake rules. GitHub 
 
 ## Connect the Even app to a live group
 
-Pair your G2 with the Even Realities app. Open https://closedloop-two.vercel.app/g2-setup.html on another screen and scan the QR in the Even app's developer tools. For the simulator, launch it with https://closedloop-two.vercel.app/g2/index.html instead. In Telegram send `/inbox@ClosedLoopDemo_bot` in your group, open its inbox link and press Start. Copy the G2 code from the bot's private message into the pairing field inside ClosedLoop. Codes expire after five minutes and can be redeemed once. The device session lasts up to eight hours and rechecks group admin membership.
+Pair your G2 with the Even Realities app. Open https://closedloop-two.vercel.app/g2-setup.html on another screen and scan the QR in the Even app's developer tools. For the simulator, launch it with https://closedloop-two.vercel.app/g2/index.html instead. In Telegram send `/inbox@ClosedLoopDemo_bot` in your group, open its inbox link and press Start. Copy the G2 code from the bot's private message into the pairing field inside ClosedLoop. Codes expire after five minutes and can be redeemed once. Reopening the same G2 client with its app data intact restores the paired session. To pair another group, open **Group settings & connection** and select **Disconnect G2 or switch group**. The device session lasts up to eight hours and rechecks group admin membership.
 
 With the app open, have a member submit a request. Claim and finish the displayed ticket using the touchpad, then ask the member to confirm in Telegram. Check that the same ticket shows Resolved on the glasses. Physical device verification is pending.
 

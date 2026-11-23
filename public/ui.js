@@ -1,7 +1,23 @@
 const el=id=>document.getElementById(id);
 const deviceApp=document.documentElement.hasAttribute('data-even');
 const deviceOrigin='https://closedloop-two.vercel.app';
-let deviceSession=deviceApp ? sessionStorage.getItem('closedloop-g2') : null;
+const sessionKey='closedloop-g2';
+let deviceSession=null;
+if(deviceApp){
+  try {
+    deviceSession=localStorage.getItem(sessionKey) || sessionStorage.getItem(sessionKey);
+    if(deviceSession) localStorage.setItem(sessionKey,deviceSession);
+    sessionStorage.removeItem(sessionKey);
+  } catch { /* Keep the in-memory session when storage is unavailable. */ }
+}
+function rememberDevice(token){
+  deviceSession=token;
+  try {
+    if(token) localStorage.setItem(sessionKey,token);
+    else localStorage.removeItem(sessionKey);
+    sessionStorage.removeItem(sessionKey);
+  } catch { /* Pairing still works for this open page. */ }
+}
 function api(path,options={}) {
   if (!deviceApp) return fetch('/api/'+path,options);
   const headers={...options.headers};
@@ -18,6 +34,7 @@ function paint(){
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
   el('add-group').hidden=!data.live;
+  el('change-group').hidden=!deviceApp;
   el('count').textContent=data.queue.length;
   el('tickets').hidden=data.queue.length<2;
   el('activity').hidden=!row;
@@ -45,7 +62,7 @@ function paint(){
 }
 async function refresh(){
   const res=deviceApp && !deviceSession ? {status:401} : await api('state');if(res.status===401){
-    if (deviceApp) {deviceSession=null;sessionStorage.removeItem('closedloop-g2');}
+    if (deviceApp) rememberDevice(null);
     snapshot=null; selected=null; el('main').hidden=true; el('signin').hidden=false;
     el('mode').textContent='Moderator access'; updateGlass(); return;
   }
@@ -71,6 +88,10 @@ async function send(path){
 }
 el('act').onclick=()=>{const row=current();if(buttons[row?.status])send(row.id+'/'+buttons[row.status][0]);};
 el('confirm').onclick=()=>send(selected+'/confirm');
+el('change-group').onclick=()=>{
+  rememberDevice(null);
+  location.reload();
+};
 el('sample').onclick=()=>send('sample');
 async function updateGlass(){
   if(!bridge || updating)return;
@@ -118,7 +139,7 @@ if(deviceApp) el('pair-form').onsubmit=async event=>{
     const response=await api('pair',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({code:input.value.trim()})});
     const result=await response.json();
     if(!response.ok) throw Error(result.error || 'Pairing failed.');
-    deviceSession=result.token;sessionStorage.setItem('closedloop-g2',deviceSession);
+    rememberDevice(result.token);
     input.value='';el('login-error').textContent='';await refresh();
   } catch(error){el('login-error').textContent=error.message;}
 };
