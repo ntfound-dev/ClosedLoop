@@ -2,7 +2,7 @@
 
 A Telegram group member reports a broken registration link while the event moderator is checking people in. ClosedLoop puts that request on Even G2. The moderator can glance at the message, tap to claim it, and tap again after fixing the link. The person who reported it gets the final say in Telegram.
 
-Built for one moderator and one Telegram group. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
+Each Telegram group has its own inbox. Its current Telegram admins can handle requests. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
 
 ## Hackathon scope and build history
 
@@ -32,11 +32,11 @@ On a computer or in Termux, use Node.js 24. From the repository root, run `npm s
 
 ## Production moderator inbox
 
-Open https://closedloop-two.vercel.app and select **Sign in with Telegram**. In the bot's private chat, press **Start**. Only the configured moderator receives the five-minute bearer link. Keep it private. Opening it starts an eight-hour HTTPS-only session. Group requests and actions require that session. Confirmation always comes from the original requester in Telegram.
+Open https://closedloop-two.vercel.app, select **Add ClosedLoop to Telegram**, choose your group and approve the addition. Members send `/minta@ClosedLoopDemo_bot Please check the registration link`. The bot posts a numbered acknowledgement in the group. Any current Telegram admin can tap **Claim request** and **Mark complete** in the group. Only the original sender can tap **Confirm resolution**.
 
-With Termux stopped, send `/minta@ClosedLoopDemo_bot Please check the registration link` from the configured group. Check the numbered reply, claim the ticket in the inbox and select **Mark complete**. From the account that sent the request, tap **Confirm resolution** under the bot's reply. Refresh the inbox to check **Resolved** and its timestamp.
+For the web inbox, use **Open group inbox** in the welcome message or send `/inbox@ClosedLoopDemo_bot` in the group. Press **Start** in the bot's private chat and open the private five-minute link. The session is scoped to that user and group, expires after eight hours, and checks current Telegram admin membership on each request. Open another group's inbox from that group's chat to switch.
 
-The production build serves the live UI and registers the webhook on the canonical production domain. Telegram retains pending updates at cutover. Configure `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `MODERATOR_ID` and `MODERATOR_NAME`, and connect a private Vercel Blob store with `BLOB_READ_WRITE_TOKEN`. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. An interrupted send can produce a duplicate notification.
+The production build registers the webhook while retaining pending updates. Set `TELEGRAM_BOT_TOKEN` and connect a private Blob store with `BLOB_READ_WRITE_TOKEN` once for the service. Individual groups do not supply credentials. The original group's configured IDs support existing sessions and old confirmation buttons. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. An interrupted send can produce a duplicate notification.
 
 The production archive starts independently of the Termux archive. Production confirmation buttons use a separate callback prefix so old local tickets cannot confirm new ones with the same number. Use a different bot token to test local polling while the production webhook is active.
 

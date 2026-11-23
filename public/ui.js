@@ -6,8 +6,9 @@ function current(){return snapshot?.queue.find(row=>row.id===selected);}
 function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
 function paint(){
   const row=current(), data=snapshot;
-  el('mode').textContent=data.live?'Telegram · '+data.moderator:'Practice mode';
+  el('mode').textContent=data.live?'Telegram · '+data.moderator+(data.group?' · '+data.group:''):'Practice mode';
   el('sample').hidden=data.live;
+  el('add-group').hidden=!data.live;
   el('count').textContent=data.queue.length;
   for (const status of Object.keys(names)) el('stat-'+status).textContent=data.queue.filter(request=>request.status===status).length;
   el('list').replaceChildren(...data.queue.map(r=>{

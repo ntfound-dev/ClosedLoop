@@ -1,0 +1,73 @@
+import {cfg,origin,ticketToken} from './config.js';
+import {incoming} from '../telegram.js';
+
+const groupLink='https://t.me/'+cfg.bot+'?startgroup=setup';
+const inboxLink=chat=>'https://t.me/'+cfg.bot+'?start=inbox_'+chat.slice(1);
+const button=(text,url)=>({inline_keyboard:[[{text,url}]]});
+
+export async function groupAdmin({chat,user},call) {
+  // Uses the administrator list so installation needs no special moderation privileges.
+  let admins;
+  try { admins=await call('getChatAdministrators',{chat_id:chat}); }
+  catch (error) {
+    if (/returned (400|403)$/.test(error.message)) return null;
+    throw error;
+  }
+  return admins.find(a=>String(a.user.id)===user && !a.user.is_bot &&
+    ['creator','administrator'].includes(a.status))?.user || null;
+}
+
+export function adminMove(store,id,action,user) {
+  if (action==='take') return store.move(id,action,user);
+  if (action!=='finish') return false;
+  // Any current admin can finish an open claim, including after the claimant leaves.
+  const owner=store.db.prepare('SELECT owner FROM tasks WHERE id=? AND status=?').get(id,'taken')?.owner;
+  return !!owner && store.move(id,'finish',owner);
+}
+
+export async function webhook(update,{archive,deliver,telegramCall:call}) {
+  const msg=update?.message, cb=update?.callback_query;
+  const room=msg?.chat || cb?.message?.chat;
+  if (!room) return;
+  const chat=String(room.id), user=String((msg || cb).from?.id);
+  const body=msg?.text?.trim() || '';
+  if (room.type==='private') {
+    if (chat!==user || !/^\/start(?:\s|$)/.test(body)) return;
+    const id=/^\/start inbox_([1-9]\d{0,15})$/.exec(body)?.[1];
+    const target=id ? '-'+id : user===cfg.modId ? cfg.chat : null;
+    if (target && await groupAdmin({chat:target,user},call)) {
+      const login=ticketToken('login',300000,{chat:target,user});
+      await call('sendMessage',{chat_id:user,text:'Your private admin link expires in five minutes.',
+        reply_markup:button('Open group inbox',origin+'/#login='+login)});
+    } else {
+      await call('sendMessage',{chat_id:user,text:target?'Only a current admin of this group can open its inbox.':'Add ClosedLoop to a group, or send /inbox in a group where it is installed.',
+        reply_markup:button('Add ClosedLoop to Telegram',groupLink)});
+    }
+    return;
+  }
+  if (!['group','supergroup'].includes(room.type) || !/^-[1-9]\d*$/.test(chat)) return;
+  const cmd=/^\/(\w+)(?:@(\w+))?(?:\s|$)/i.exec(body);
+  if (cmd?.[2] && cmd[2].toLowerCase()!==cfg.bot.toLowerCase()) return;
+  const verb=cmd?.[1]?.toLowerCase();
+  if (verb==='start' || verb==='inbox') {
+    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by your request. Group admins can claim and finish it here or open the inbox below.',
+      reply_markup:button('Open group inbox',inboxLink(chat))});
+    return;
+  }
+  if (cb) {
+    const scoped=/^(confirm|take|finish):(-\d+):(\d+)$/.exec(cb.data || '');
+    const old=chat===cfg.chat && /^cloud:(\d+)$/.exec(cb.data || '');
+    const action=scoped?.[2]===chat ? scoped[1] : old ? 'confirm' : null;
+    const id=Number(scoped?.[3] || old?.[1]);
+    let ok=false;
+    if (action==='confirm') ok=await archive(chat,s=>s.move(id,'confirm',user));
+    else if (action && await groupAdmin({chat,user},call)) ok=await archive(chat,s=>adminMove(s,id,action,user));
+    await call('answerCallbackQuery',{callback_query_id:cb.id,text:ok?'Ticket updated.':action==='confirm'?'Only the requester can confirm a pending resolution.':'Only a current group admin can update an active ticket.'}).catch(()=>{});
+    if (action) await deliver(chat);
+    return;
+  }
+  if (!['minta','tandai'].includes(verb) && !(msg.reply_to_message?.from?.username===cfg.bot && body.endsWith('?'))) return;
+  if (verb==='tandai' && (msg.sender_chat || !await groupAdmin({chat,user},call))) return;
+  await archive(chat,s=>incoming(s,msg,{chat,bot:cfg.bot,modId:user}));
+  await deliver(chat);
+}

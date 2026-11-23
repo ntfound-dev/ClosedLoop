@@ -21,11 +21,22 @@ export async function telegramCall(method, params = {}) {
   if (!data.ok) throw Error('Telegram '+method+' returned '+data.error_code);
   return data.result;
 }
-export function ticketToken(kind, lifetime) {
-  const exp = Date.now()+lifetime;
-  return exp+'.'+sign([kind,cfg.modId,cfg.chat,exp].join('/'));
+
+export function ticketToken(kind, lifetime, {chat,user}) {
+  const claims = [chat,user,Date.now()+lifetime].join('.');
+  return claims+'.'+sign(kind+'/'+claims);
 }
-export function validToken(kind, token) {
-  const [exp, mac, extra] = (token || '').split('.');
-  return !extra && Number(exp)>Date.now() && equal(mac,sign([kind,cfg.modId,cfg.chat,exp].join('/')));
+export function sessionIdentity(kind, token) {
+  if (typeof token!=='string') return null;
+  const parsed=/^(-[1-9]\d*)\.([1-9]\d*)\.(\d+)\.([0-9a-f]{64})$/.exec(token);
+  if (parsed) {
+    const [,chat,user,exp,mac]=parsed;
+    return Number(exp)>Date.now() && equal(mac,sign(kind+'/'+[chat,user,exp].join('.'))) ? {chat,user} : null;
+  }
+  // Existing signed links and cookies expire naturally and still require current admin rights.
+  const legacy=/^(\d+)\.([0-9a-f]{64})$/.exec(token);
+  if (legacy && cfg.chat && cfg.modId && Number(legacy[1])>Date.now() &&
+      equal(legacy[2],sign([kind,cfg.modId,cfg.chat,legacy[1]].join('/'))))
+    return {chat:cfg.chat,user:cfg.modId};
+  return null;
 }

@@ -29,3 +29,53 @@ test('group request, repeated delivery, moderator completion and requester callb
     assert.deepEqual(store.db.prepare('SELECT stage FROM outbox ORDER BY id').all().map(x=>x.stage),['open','taken','waiting','done']);
   } finally {store.db.close();}
 });
+
+test('independent public groups, admin handoff, revocation and scoped private login',async()=>{
+  const {sessionIdentity}=await import('../live/config.js');
+  Object.assign(cfg,{token:'test-only'});
+  const stores=new Map(), calls=[], admins=new Set(['7','8']);
+  const room=id=>({id,type:'group'});
+  const person=id=>({id,first_name:'Tester'});
+  const io={
+    archive:async(id,fn)=>{
+      if (!stores.has(id)) stores.set(id,openStore(':memory:'));
+      return fn(stores.get(id));
+    },
+    deliver:async()=>{},
+    telegramCall:async(method,params)=>{
+      calls.push({method,params});
+      if (method==='getChatAdministrators') return [...admins].map(id=>({status:'administrator',user:person(id)}));
+    }
+  };
+  const msg=(id,from,text)=>webhook({message:{chat:room(id),message_id:10,from:person(from),text}},io);
+  const click=(id,from,data)=>webhook({callback_query:{id:'click',from:person(from),message:{chat:room(id)},data}},io);
+  const status=id=>stores.get(String(id)).db.prepare('SELECT status FROM tasks WHERE id=1').get().status;
+  try {
+    await msg(-101,7,'/start@ClosedLoopDemo_bot setup');
+    assert.match(calls.at(-1).params.reply_markup.inline_keyboard[0][0].url,/inbox_101$/);
+    for (const id of [-101,-102]) await msg(id,3,'/minta Help');
+    await click(-101,3,'take:-101:1');
+    await click(-102,7,'take:-101:1');
+    assert.equal(status(-101),'open');
+    assert.equal(status(-102),'open');
+    await click(-101,7,'take:-101:1');
+    assert.equal(status(-101),'taken');
+    admins.delete('7');
+    await click(-101,7,'finish:-101:1');
+    assert.equal(status(-101),'taken');
+    await click(-101,8,'finish:-101:1');
+    await click(-101,8,'confirm:-101:1');
+    assert.equal(status(-101),'waiting');
+    await click(-101,3,'confirm:-101:1');
+    assert.equal(status(-101),'done');
+    assert.equal(status(-102),'open');
+    const start=from=>webhook({message:{chat:{id:from,type:'private'},from:person(from),text:'/start inbox_101'}},io);
+    await start(7);
+    assert.doesNotMatch(calls.at(-1).params.reply_markup.inline_keyboard[0][0].url,/#login/);
+    await start(8);
+    const token=calls.at(-1).params.reply_markup.inline_keyboard[0][0].url.split('#login=')[1];
+    assert.deepEqual(sessionIdentity('login',token),{chat:'-101',user:'8'});
+    assert.equal(sessionIdentity('login',token.replace('-101','-102')),null);
+    assert.equal(sessionIdentity('session',token),null);
+  } finally {for (const s of stores.values()) s.db.close();}
+});

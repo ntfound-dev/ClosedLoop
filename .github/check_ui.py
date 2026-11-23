@@ -20,7 +20,7 @@ def check():
             page.route("**/api/state", lambda route: route.fulfill(status=401, json={"error":"Moderator sign-in required."}))
             page.goto(f"http://127.0.0.1:{server.server_port}")
             expect(page.locator("#mode")).to_have_text("Moderator access")
-            expect(page.get_by_role("link", name="Sign in with Telegram")).to_be_visible()
+            expect(page.get_by_role("link", name="Add ClosedLoop to Telegram")).to_be_visible()
             expect(page.locator("#main")).to_be_hidden()
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
