@@ -1,0 +1,17 @@
+{
+  "name": "closedloop-g2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16",
+    "sql.js": "1.17.0"
+  }
+}

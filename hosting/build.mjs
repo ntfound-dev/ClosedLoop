@@ -1,0 +1,11 @@
+import {cpSync,readFileSync,writeFileSync} from 'node:fs';
+cpSync('public','dist',{recursive:true});
+cpSync('node_modules/@evenrealities/even_hub_sdk/dist/index.js','dist/vendor/even.js');
+cpSync('node_modules/sql.js/dist/sql-asm.js','dist/sql-asm.js');
+cpSync('hosting/practice.js','dist/practice.js');
+const html=readFileSync('dist/index.html','utf8').replace('<script type="module" src=', '<script src="/sql-asm.js"></script><script type="module" src=');
+writeFileSync('dist/index.html',html);
+const entry='dist/ui.js';
+writeFileSync(entry,"import './practice.js';\n"+readFileSync(entry,'utf8'));
+const store=readFileSync('store.js','utf8').replace("import { DatabaseSync } from 'node:sqlite';",'').replace('openStore(path)','openStore(db)').replace('const db = new DatabaseSync(path);','');
+writeFileSync('dist/logic.js',store);

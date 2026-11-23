@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm install --no-audit --no-fund",
+  "buildCommand": "node hosting/build.mjs",
+  "outputDirectory": "dist"
+}

@@ -1,0 +1,80 @@
+const el=id=>document.getElementById(id);
+const names={open:'Unassigned',taken:'In progress',waiting:'Awaiting confirmation',done:'Resolved'};
+const buttons={open:['take','Claim request'],taken:['finish','Mark complete']};
+let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
+function current(){return snapshot?.queue.find(row=>row.id===selected);}
+function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+function paint(){
+  const row=current(), data=snapshot;
+  el('mode').textContent=data.live?'Telegram · '+data.moderator:'Practice mode';
+  el('sample').hidden=data.live;
+  el('count').textContent=data.queue.length;
+  for (const status of Object.keys(names)) el('stat-'+status).textContent=data.queue.filter(request=>request.status===status).length;
+  el('list').replaceChildren(...data.queue.map(r=>{
+    const b=item('button','');b.className='item';b.setAttribute('aria-current',r.id===selected);
+    const avatar=item('i',r.name.slice(0,1).toUpperCase());
+    avatar.setAttribute('aria-hidden','true');
+    b.dataset.status=r.status;
+    b.append(avatar,item('strong',r.body.slice(0,80)),item('span','#'+r.id+' · '+r.name+' · '+names[r.status]));
+    b.onclick=()=>{selected=r.id;paint();};return b;
+  }));
+  if(!row) el('list').append(item('p',data.live?'Waiting for a /minta request from the group.':'Add a sample request to start your queue.'));
+  el('meta').textContent=row?'#'+row.id+'  /  '+row.name:'G2  /  STANDBY';
+  el('body').textContent=row?.body || 'No requests yet';
+  el('state').textContent=row ? names[row.status]+(row.owner?' · '+(row.owner==='demo-mod'?data.moderator:'Moderator '+row.owner):'') : '';
+  const action=buttons[row?.status];
+  el('act').hidden=!action;el('act').disabled=busy;el('act').textContent=action?.[1] || '';
+  el('confirm').hidden=data.live || row?.status!=='waiting';
+  el('link').hidden=!row?.link;if(row?.link)el('link').href=row.link;
+  const events=[['created','Received'],['taken','Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
+  el('history').replaceChildren(...events.filter(([k])=>row?.[k]).map(([k,label])=>item('li',new Date(row[k]).toLocaleTimeString('en-US')+' · '+label)));
+  el('health').textContent=data.live?'Incoming messages: '+data.health.receive+' · Delivery: '+data.health.send:'In practice mode, you can confirm a resolution as the requester.';
+  updateGlass();
+}
+async function refresh(){
+  const res=await fetch('/api/state');if(!res.ok)throw Error('Could not load the queue');
+  snapshot=await res.json();
+  if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue[0]?.id;
+  paint();
+}
+async function send(path){
+  if(busy)return;busy=true;el('act').disabled=true;
+  try {const res=await fetch('/api/'+path,{method:'POST',headers:{'X-ClosedLoop':'1'}});
+    if(!res.ok)throw Error((await res.json()).error);
+    if(path==='sample')selected=null;
+    el('error').textContent='';
+  }catch(e){el('error').textContent=e.message;}
+  finally{busy=false;await refresh().catch(e=>el('error').textContent=e.message);}
+}
+el('act').onclick=()=>{const row=current();if(buttons[row?.status])send(row.id+'/'+buttons[row.status][0]);};
+el('confirm').onclick=()=>send(selected+'/confirm');
+el('sample').onclick=()=>send('sample');
+async function updateGlass(){
+  if(!bridge || updating)return;
+  const row=current(), content=row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet';
+  if(content===lastGlass)return;
+  updating=true;
+  try {if(!await bridge.textContainerUpgrade({containerID:1,containerName:'request',content}))throw Error();
+    lastGlass=content;glassId=row?.id;glassStatus=row?.status;
+  }catch{el('device').textContent='G2 update failed';}finally{updating=false;}
+}
+async function connect(){
+  const {waitForEvenAppBridge,OsEventTypeList:E}=await import('/vendor/even.js');
+  const b=await waitForEvenAppBridge();
+  const result=await b.createStartUpPageContainer({containerTotalNum:1,textObject:[{containerID:1,containerName:'request',xPosition:8,yPosition:8,width:560,height:266,isEventCapture:1,content:'ClosedLoop'}]});
+  if(result!==0)throw Error();
+  bridge=b;el('device').textContent='G2 connected';updateGlass();
+  let lastTap=0;
+  b.onEvenHubEvent(event=>{
+    const input=event.textEvent || event.sysEvent;if(!input || !snapshot)return;
+    const type=input.eventType ?? E.CLICK_EVENT;
+    if(type===E.SCROLL_BOTTOM_EVENT || type===E.SCROLL_TOP_EVENT){
+      const rows=snapshot.queue,i=rows.findIndex(r=>r.id===selected);
+      selected=rows[Math.max(0,Math.min(rows.length-1,i+(type===E.SCROLL_BOTTOM_EVENT?1:-1)))]?.id;paint();
+    }else if(type===E.CLICK_EVENT && Date.now()-lastTap>800 && !updating && glassId===selected && glassStatus===current()?.status){
+      lastTap=Date.now();el('act').onclick();
+    }
+  });
+}
+async function poll(){try{await refresh();}catch{el('error').textContent='Server is offline.';}setTimeout(poll,2000);}
+poll();connect().catch(()=>el('device').textContent='G2 preview');
