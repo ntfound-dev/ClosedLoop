@@ -8,7 +8,7 @@ Built for one moderator and one Telegram group. Track: **Messaging & News** at t
 
 The G2 interaction is designed for a moderator who is on their feet: read one member's request and tap to claim it. That tap queues a reply in the same Telegram group so other moderators can see who is handling it. Keep ClosedLoop open on G2 during the demo. The bot reads updates directly from Telegram's Bot API. It does not read phone notifications or display alerts over another G2 app.
 
-ClosedLoop uses the existing Even Hub SDK, Telegram Bot API, SQLite and sql.js. The first application commit in this repository was published on 23 November 2026. Its timestamp establishes when the code was pushed. The extent of any project-specific work done before 23 November, including earlier prototypes, still needs to be documented by the author before submission.
+A ClosedLoop web UI and practice prototype already existed at the official kickoff (23 November 2026, 16:00 WITA). Vercel records a production deployment created that morning at 10:29 WITA. Later that day, the application source and GitHub Actions workflow were pushed to this repository, and the Playwright runner was fixed. The project uses the existing Even Hub SDK, Telegram Bot API, SQLite and sql.js.
 
 ## What to show in the submission video
 
