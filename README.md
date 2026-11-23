@@ -1,39 +1,63 @@
 # ClosedLoop
-Aplikasi lokal untuk satu moderator dan satu grup Telegram. Setiap permintaan punya pemilik. Peminta memberi persetujuan terakhir lewat tombol Telegram.
 
-## Jalankan di Termux atau komputer
-Gunakan Node.js 24 dengan modul bawaan node:sqlite. Ekstrak ZIP, masuk ke folder ClosedLoop, lalu jalankan `npm start`. Buka http://127.0.0.1:4173 pada perangkat yang sama. SDK Even Hub 0.0.16 sudah disertakan dengan lisensinya, sehingga aplikasi tidak memerlukan npm install.
+A Telegram group member reports a broken registration link while the event moderator is checking people in. ClosedLoop puts that request on Even G2. The moderator can glance at the message, tap to claim it, and tap again after fixing the link. The person who reported it gets the final say in Telegram.
 
-## Coba alurnya
-Tekan **Permintaan latihan**, pilih **Ambil permintaan**, lalu **Tandai selesai**. Periksa status **Menunggu konfirmasi**. Tekan **Peran peminta · Sudah beres** dan lihat waktu konfirmasi. Muat ulang halaman untuk melihat riwayat tersimpan. Data latihan dan grup asli menggunakan basis data terpisah.
+Built for one moderator and one Telegram group. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
 
-## Hubungkan satu grup Telegram
-1. Dengan persetujuan admin, buat bot uji melalui @BotFather dan tambahkan ke grup uji. Aktifkan privacy mode. Bot perlu bisa membaca perintah dan mengirim balasan. Jangan jalankan webhook atau polling lain dengan token yang sama.
-2. Salin `.env.example` menjadi `.env`. Isi token, ID numerik grup, ID Telegram moderator, dan nama yang ditampilkan. Untuk menemukan ID dengan bot uji baru, kirim perintah yang ditujukan ke bot di grup saat server berhenti. Jalankan potongan di bawah di Termux setelah mengisi token dalam .env. ID anggota yang mengirim perintah muncul sebagai pengirim.
-3. Jalankan ulang `npm start`. Pastikan panel menerima status koneksi. Dashboard memberikan kendali kepada pengguna perangkat lokal sebagai moderator terkonfigurasi. Jalankan hanya pada perangkat moderator, dengan satu proses per token.
-4. Dari akun peminta, kirim `/minta@NamaBot Link pendaftaran rusak, bisa dibantu?`. Bot mencatat kartu dan membalas pesan asli. Moderator juga bisa membalas pesan anggota dengan `/tandai@NamaBot`. Pertanyaan anggota yang langsung membalas bot dan berakhir dengan tanda tanya juga masuk.
-5. Moderator mengambil kartu, memperbaiki link di grup, lalu menekan **Tandai selesai**. Periksa balasan Telegram. Hanya akun peminta asli dapat memakai tombol **Sudah beres** untuk menutup kartu. Jika pesan gagal terkirim, panel menampilkan kesalahan dan backend mencoba lagi. Pengiriman ulang setelah koneksi putus dapat menggandakan balasan Telegram. Transisi status tetap satu kali.
+## Try the request flow
+
+On a computer or in Termux, use Node.js 24. From the repository root, run `npm start` and open http://127.0.0.1:4173 on that device. Leave Telegram credentials empty for this walkthrough. The local server uses Node's built-in SQLite and the bundled Even Hub SDK.
+
+1. Select **+ Add sample request**. Nadia's expired registration link appears as **Unassigned**.
+2. Select **Claim request**. The card becomes **In progress** and the activity log records the claim.
+3. Select **Mark complete**. The card stays at **Awaiting confirmation**.
+4. Select **Confirm as requester** to play Nadia's role. The card becomes **Resolved**. Reload the page to see the recorded activity.
+
+The static Vercel build runs this practice flow inside the browser using session storage. Live Telegram messages require the local server.
+
+## Put the card on G2
+
+With the local server running on a desktop, open a second terminal:
+
+```sh
+npx --yes @evenrealities/evenhub-simulator@0.9.5 http://127.0.0.1:4173
+```
+
+Look for **G2 connected**. The glasses show one card with the sender, up to 105 characters of the request, its status and the next action. Swipe between cards. Tap once to claim the displayed request. After doing the work, tap again to mark it complete. The ordinary browser shows a preview. Physical G2 hardware testing is still pending.
+
+## Reproduce the Telegram integration
+
+Use a test group with the admin's permission and two Telegram accounts, one requester and one moderator.
+
+1. Create a test bot with @BotFather, keep privacy mode enabled and add it to the test group. Allow it to reply. Use one polling process per token and remove any active webhook before starting.
+2. Copy `.env.example` to `.env`. Set `TELEGRAM_BOT_TOKEN`, the numeric `TELEGRAM_CHAT_ID`, and the moderator's numeric `MODERATOR_ID`. Set `MODERATOR_NAME` to the name the group should see. Keep the token on the moderator's device.
+3. Restart `npm start`. Open the local dashboard on the moderator's device. Check the incoming-message and delivery indicators.
+4. From the requester account, send `/minta@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
+5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Confirm resolution** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
+
+A moderator can also reply to an existing member message with `/tandai@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.
+
+<details>
+<summary>Find the group and sender IDs</summary>
+
+With the server stopped, send a group command addressed to the bot. With the token set in the local `.env`, run:
 
 ```sh
 node --env-file=.env --input-type=module <<'JS'
 const url = 'https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/getUpdates';
 const data = await (await fetch(url)).json();
-for (const {message:m} of data.result || []) {
-  if (m) console.log({grup:m.chat.id, pengirim:m.from?.id});
+for (const {message} of data.result || []) {
+  if (message) console.log({group: message.chat.id, sender: message.from?.id});
 }
 JS
 ```
 
-## Even Hub G2
-Di komputer desktop dengan server yang berjalan pada mesin yang sama, buka terminal kedua:
-```sh
-npx --yes @evenrealities/evenhub-simulator@0.9.5 http://127.0.0.1:4173
-```
-Saat bridge siap, panel menampilkan **G2 terhubung**. Satu kartu memperlihatkan peminta, ringkasan, status dan aksi. Ketuk sekali untuk mengambil, lalu ketuk setelah pekerjaan selesai. Geser untuk berpindah kartu. Konfirmasi akhir tetap dilakukan oleh peminta. Browser biasa menyediakan pratinjau. Distribusi ke perangkat fisik belum diuji.
+</details>
 
-## Data dan uji
-SQLite menyimpan maksimal 500 karakter per permintaan, ID sumber dan peminta, status, serta waktu tiap tahap. Tautan tersedia untuk supergrup atau grup dengan username. Untuk menghapus seluruh arsip lokal grup, hentikan server, lalu hapus file SQLite grup yang sesuai di folder data beserta berkas -wal dan -shm jika ada. Pesan yang sudah dikirim tetap dikelola di Telegram.
-Jalankan `npm test` untuk memeriksa hak peminta, penugasan ganda dan penandaan manual. Untuk uji komunitas, ukur waktu sampai permintaan diambil dan minta dua moderator mencoba alur yang sama.
+## Data and verification
 
-## Deployment Vercel
-Build menghasilkan demo interaktif di dist. Data simulasi milik browser pengguna. Backend lokal menyediakan integrasi eksternal dengan kredensial operator.
+The server listens on loopback. Anyone using the moderator's local dashboard can act as that moderator. Practice mode and Telegram mode use separate SQLite files under `data/`. Each request stores up to 500 characters, its Telegram identifiers where available, and timestamps for each transition. State changes and outgoing replies are queued together. A retry after interrupted delivery can produce a duplicate Telegram reply.
+
+To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
+
+Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the static app and exercises the browser practice flow at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
