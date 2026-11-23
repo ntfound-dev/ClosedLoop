@@ -13,5 +13,8 @@
   "devDependencies": {
     "@evenrealities/even_hub_sdk": "0.0.16",
     "sql.js": "1.17.0"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
   }
 }

@@ -30,7 +30,15 @@ On a computer or in Termux, use Node.js 24. From the repository root, run `npm s
 3. Select **Mark complete**. The card stays at **Awaiting confirmation**.
 4. Select **Confirm as requester** to play Nadia's role. The card becomes **Resolved**. Reload the page to see the recorded activity.
 
-The static Vercel build runs this practice flow inside the browser using session storage. Live Telegram messages require the local server.
+## Production moderator inbox
+
+Open https://closedloop-two.vercel.app and select **Sign in with Telegram**. In the bot's private chat, press **Start**. Only the configured moderator receives the five-minute bearer link. Keep it private. Opening it starts an eight-hour HTTPS-only session. Group requests and actions require that session. Confirmation always comes from the original requester in Telegram.
+
+With Termux stopped, send `/minta@ClosedLoopDemo_bot Please check the registration link` from the configured group. Check the numbered reply, claim the ticket in the inbox and select **Mark complete**. From the account that sent the request, tap **Confirm resolution** under the bot's reply. Refresh the inbox to check **Resolved** and its timestamp.
+
+The production build serves the live UI and registers the webhook on the canonical production domain. Telegram retains pending updates at cutover. Configure `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `MODERATOR_ID` and `MODERATOR_NAME`, and connect a private Vercel Blob store with `BLOB_READ_WRITE_TOKEN`. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. An interrupted send can produce a duplicate notification.
+
+The production archive starts independently of the Termux archive. Production confirmation buttons use a separate callback prefix so old local tickets cannot confirm new ones with the same number. Use a different bot token to test local polling while the production webhook is active.
 
 ## Put the card on G2
 
@@ -42,7 +50,7 @@ npx --yes @evenrealities/evenhub-simulator@0.9.5 http://127.0.0.1:4173
 
 Look for **G2 connected**. The glasses show one card with the sender, up to 105 characters of the request, its status and the next action. Swipe between cards. Tap once to claim the displayed request. After doing the work, tap again to mark it complete. The ordinary browser shows a preview. Physical G2 hardware testing is still pending.
 
-## Reproduce the Telegram integration
+## Reproduce the local Telegram integration
 
 Use a test group with the admin's permission and two Telegram accounts, one requester and one moderator.
 
@@ -77,4 +85,5 @@ The server listens on loopback. Anyone using the moderator's local dashboard can
 
 To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
 
-Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the static app and exercises the browser practice flow at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
+Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
+

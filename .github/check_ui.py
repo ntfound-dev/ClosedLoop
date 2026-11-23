@@ -17,16 +17,14 @@ def check():
             page = browser.new_page(viewport={"width": width, "height": 900})
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route("**/api/state", lambda route: route.fulfill(status=401, json={"error":"Moderator sign-in required."}))
             page.goto(f"http://127.0.0.1:{server.server_port}")
-            expect(page.locator("#mode")).to_have_text("Practice mode")
+            expect(page.locator("#mode")).to_have_text("Moderator access")
+            expect(page.get_by_role("link", name="Sign in with Telegram")).to_be_visible()
+            expect(page.locator("#main")).to_be_hidden()
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"screenshots/{width}.png", animations="disabled")
-            page.locator('#act').click()
-            expect(page.locator('#act')).to_have_text('Mark complete')
-            page.locator('#act').click()
-            page.locator('#confirm').click()
-            expect(page.locator('#state')).to_contain_text('Resolved')
             assert not errors, errors
             page.close()
         browser.close()
@@ -34,3 +32,4 @@ def check():
 
 if __name__ == "__main__":
     check()
+

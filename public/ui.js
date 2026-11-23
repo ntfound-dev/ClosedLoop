@@ -32,7 +32,12 @@ function paint(){
   updateGlass();
 }
 async function refresh(){
-  const res=await fetch('/api/state');if(!res.ok)throw Error('Could not load the queue');
+  const res=await fetch('/api/state');if(res.status===401){
+    snapshot=null; selected=null; el('main').hidden=true; el('signin').hidden=false;
+    el('mode').textContent='Moderator access'; updateGlass(); return;
+  }
+  if(!res.ok)throw Error('Could not load the queue');
+  el('main').hidden=false; el('signin').hidden=true;
   snapshot=await res.json();
   if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue[0]?.id;
   paint();
@@ -76,5 +81,17 @@ async function connect(){
     }
   });
 }
-async function poll(){try{await refresh();}catch{el('error').textContent='Server is offline.';}setTimeout(poll,2000);}
-poll();connect().catch(()=>el('device').textContent='G2 preview');
+async function poll(){try{await refresh();}catch{el('error').textContent='Server is offline.';}setTimeout(poll,snapshot?.live ? 10000 : 5000);}
+async function start(){
+  const token=new URLSearchParams(location.hash.slice(1)).get('login');
+  if(token){
+    history.replaceState(null,'',location.pathname);
+    try {
+      const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({token})});
+      if(!res.ok)throw Error();
+    }catch{el('login-error').textContent='Sign-in failed. Open the bot for a fresh link.';}
+  }
+  poll();
+}
+start();connect().catch(()=>el('device').textContent='G2 preview');
+

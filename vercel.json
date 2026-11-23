@@ -1,6 +1,12 @@
 {
   "framework": null,
   "installCommand": "npm install --no-audit --no-fund",
-  "buildCommand": "node hosting/build.mjs",
-  "outputDirectory": "dist"
+  "buildCommand": "node hosting/build.mjs && node hosting/register.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/live?route=:path*"
+    }
+  ]
 }

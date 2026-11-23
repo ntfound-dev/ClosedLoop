@@ -1,3 +1,10 @@
+export function replyParams(task,stage,config,prefix='ok:') {
+    const text = {open:'Request recorded.',taken:'Claimed by '+config.modName+'.',waiting:'Work marked complete. '+task.name+', has this been resolved?',done:'Resolution confirmed by '+task.name+'.'}[stage];
+    const params = {chat_id:config.chat,reply_parameters:{message_id:task.source,allow_sending_without_reply:true},text:'#'+task.id+' · '+text};
+    if (stage === 'waiting') params.reply_markup={inline_keyboard:[[{text:'Confirm resolution',callback_data:prefix+task.id}]]};
+    return params;
+}
+
 export function incoming(store, message, config) {
   if (String(message?.chat?.id) !== config.chat || !['group','supergroup'].includes(message.chat.type)) return;
   const command = (message.text || '').match(/^\/(minta|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
@@ -32,9 +39,7 @@ export function telegram(store, config) {
     const event = db.prepare('SELECT * FROM outbox ORDER BY id LIMIT 1').get();
     if (!event) return false;
     const task = db.prepare('SELECT * FROM tasks WHERE id=?').get(event.task);
-    const text = {open:'Request recorded.',taken:'Claimed by '+config.modName+'.',waiting:'Work marked complete. '+task.name+', has this been resolved?',done:'Resolution confirmed by '+task.name+'.'}[event.stage];
-    const params = {chat_id:config.chat,reply_parameters:{message_id:task.source,allow_sending_without_reply:true},text:'#'+task.id+' · '+text};
-    if (event.stage === 'waiting') params.reply_markup={inline_keyboard:[[{text:'Confirm resolution',callback_data:'ok:'+task.id}]]};
+    const params = replyParams(task,event.stage,config);
     await call('sendMessage',params);
     db.prepare('DELETE FROM outbox WHERE id=?').run(event.id);
     return true;
@@ -65,3 +70,4 @@ export function telegram(store, config) {
   loop('receive',listen,1200); loop('send',drain,1800);
   return health;
 }
+
