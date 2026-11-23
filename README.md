@@ -4,6 +4,23 @@ A Telegram group member reports a broken registration link while the event moder
 
 Built for one moderator and one Telegram group. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
 
+## Hackathon scope and build history
+
+The G2 interaction is designed for a moderator who is on their feet: read one member's request and tap to claim it. That tap queues a reply in the same Telegram group so other moderators can see who is handling it. Keep ClosedLoop open on G2 during the demo. The bot reads updates directly from Telegram's Bot API. It does not read phone notifications or display alerts over another G2 app.
+
+ClosedLoop uses the existing Even Hub SDK, Telegram Bot API, SQLite and sql.js. The first application commit in this repository was published on 23 November 2026. Its timestamp establishes when the code was pushed. The extent of any project-specific work done before 23 November, including earlier prototypes, still needs to be documented by the author before submission.
+
+## What to show in the submission video
+
+Use the Even Hub simulator or a paired G2 and a consenting test group with fictional request text. Keep the G2 display and the original Telegram thread visible side by side.
+
+| Time | Action and visible result |
+| --- | --- |
+| 0:00–0:30 | A member reports an expired event link in Telegram. Show their request appearing as a single card on G2. |
+| 0:30–1:00 | Tap to claim the card on G2. Show the bot's acknowledgement in the original thread. |
+| 1:00–1:45 | Share a replacement link in Telegram, then tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
+| 1:45–2:15 | The requester selects **Confirm resolution** in Telegram. Show the card changing to **Resolved** on G2. |
+
 ## Try the request flow
 
 On a computer or in Termux, use Node.js 24. From the repository root, run `npm start` and open http://127.0.0.1:4173 on that device. Leave Telegram credentials empty for this walkthrough. The local server uses Node's built-in SQLite and the bundled Even Hub SDK.
