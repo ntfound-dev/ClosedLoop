@@ -79,3 +79,16 @@ test('independent public groups, admin handoff, revocation and scoped private lo
     assert.equal(sessionIdentity('session',token),null);
   } finally {for (const s of stores.values()) s.db.close();}
 });
+
+test('anonymous request receives instructions in its original group',async()=>{
+  const calls=[];
+  const chat={type:'supergroup',id:-105};
+  await webhook({message:{chat,sender_chat:chat,message_id:43,text:'/minta Broken link'}},{
+    telegramCall:async(method,params)=>calls.push({method,params})
+  });
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].method,'sendMessage');
+  assert.equal(calls[0].params.chat_id,'-105');
+  assert.equal(calls[0].params.reply_parameters.message_id,43);
+  assert.match(calls[0].params.text,/personal account/);
+});

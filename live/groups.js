@@ -67,7 +67,12 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
     return;
   }
   if (!['minta','tandai'].includes(verb) && !(msg.reply_to_message?.from?.username===cfg.bot && body.endsWith('?'))) return;
-  if (verb==='tandai' && (msg.sender_chat || !await groupAdmin({chat,user},call))) return;
+  if (msg.sender_chat) {
+    await call('sendMessage',{chat_id:chat,reply_parameters:{message_id:msg.message_id},
+      text:'Telegram sent this message under a group or channel name. Switch to your personal account, or turn off Remain Anonymous in your group admin settings, then resend the command. Your account is needed to confirm the resolution.'});
+    return;
+  }
+  if (verb==='tandai' && !await groupAdmin({chat,user},call)) return;
   await archive(chat,s=>incoming(s,msg,{chat,bot:cfg.bot,modId:user}));
   await deliver(chat);
 }
