@@ -4,6 +4,37 @@ A Telegram group member reports a broken registration link while the event moder
 
 Each Telegram group has its own inbox. Its current Telegram admins can handle requests. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
 
+## Try it in your Telegram group
+
+[Add ClosedLoop to Telegram](https://t.me/ClosedLoopDemo_bot?startgroup=setup) · [Open the admin inbox](https://closedloop-two.vercel.app)
+
+Choose a group where you can add the bot. The hosted service runs on Vercel, so reviewers can use their own groups without setting environment variables or running Termux. For a walkthrough, use two Telegram accounts so the requester and the moderator can each try their part.
+
+1. **Requester** — From a personal account, send the whole command and request as one message: `/minta@ClosedLoopDemo_bot The registration link has expired. Can you share a new one?` The bot replies with a ticket number. Anonymous admin messages carry the group's identity, so switch to your personal account before sending.
+2. **Group admin** — Tap **Claim request**, share the corrected link in the group, then tap **Mark complete**. The ticket waits for the requester.
+3. **Requester** — Test the link and tap **Confirm resolution** under the bot's reply. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
+
+Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The link expires after five minutes. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
+
+## Verification status
+
+| Surface | What has been checked |
+| --- | --- |
+| Production Telegram and web inbox | On 24 November 2026, a second group recorded a real request, claimed it, marked it complete and confirmed it through Telegram. The web inbox displayed **Resolved** and all four timestamps. One account exercised both roles in this manual run. |
+| Even Hub simulator | Automated tests send two touchpad taps to claim and finish a practice ticket, then verify the resolved card after simulated requester confirmation. |
+| G2 pairing and sessions | Automated tests cover single-use codes, group-scoped access, loss of admin rights and reopening the G2 client in the same browser profile. |
+| Physical Even G2 | The installable package is available. An end-to-end run with a live Telegram ticket and taps on physical glasses is still pending. |
+
+[Passing browser and simulator checks](https://github.com/ntfound-dev/ClosedLoop/actions/runs/45285879462)
+
+## Connect the Even app to a live group
+
+Pair your G2 with the Even Realities app. Open https://closedloop-two.vercel.app/g2-setup.html on another screen and scan the QR in the Even app's developer tools. For the simulator, launch it with https://closedloop-two.vercel.app/g2/index.html instead. In Telegram send `/inbox@ClosedLoopDemo_bot` in your group, open its inbox link and press Start. Copy the G2 code from the bot's private message into the pairing field inside ClosedLoop. Codes expire after five minutes and can be redeemed once. Reopening the same G2 client with its app data intact restores the paired session. To pair another group, open **Group settings & connection** and select **Disconnect G2 or switch group**. The device session lasts up to eight hours and rechecks group admin membership.
+
+With the app open, have a member submit a request. Claim and finish the displayed ticket using the touchpad, then ask the member to confirm in Telegram. Check that the same ticket shows Resolved on the glasses. Physical device verification is pending.
+
+Run `npm ci && node hosting/build.mjs` to produce `dist/ClosedLoop.ehpk` using the pinned Even Hub CLI. The package is also served at https://closedloop-two.vercel.app/ClosedLoop.ehpk for private-build testing.
+
 ## Hackathon scope and build history
 
 The G2 interaction is designed for a moderator who is on their feet: read one member's request and tap to claim it. That tap queues a reply in the same Telegram group so other moderators can see who is handling it. Keep ClosedLoop open on G2 during the demo. The bot reads updates directly from Telegram's Bot API. It does not read phone notifications or display alerts over another G2 app.
@@ -21,7 +52,7 @@ Use the Even Hub simulator or a paired G2 and a consenting test group with ficti
 | 1:00–1:45 | Share a replacement link in Telegram, then tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
 | 1:45–2:15 | The requester selects **Confirm resolution** in Telegram. Show the card changing to **Resolved** on G2. |
 
-## Try the request flow
+## Local practice walkthrough
 
 On a computer or in Termux, use Node.js 24. From the repository root, run `npm start` and open http://127.0.0.1:4173 on that device. Leave Telegram credentials empty for this walkthrough. The local server uses Node's built-in SQLite and the bundled Even Hub SDK.
 
@@ -30,17 +61,13 @@ On a computer or in Termux, use Node.js 24. From the repository root, run `npm s
 3. Select **Mark complete**. The card stays at **Awaiting confirmation**.
 4. Select **Confirm as requester** to play Nadia's role. The card becomes **Resolved**. Reload the page to see the recorded activity.
 
-## Production moderator inbox
-
-Open https://closedloop-two.vercel.app, select **Add ClosedLoop to Telegram**, choose your group and approve the addition. Members send `/minta@ClosedLoopDemo_bot Please check the registration link`. The bot posts a numbered acknowledgement in the group. Any current Telegram admin can tap **Claim request** and **Mark complete** in the group. Only the original sender can tap **Confirm resolution**.
-
-For the web inbox, use **Open group inbox** in the welcome message or send `/inbox@ClosedLoopDemo_bot` in the group. Press **Start** in the bot's private chat and open the private five-minute link. The session is scoped to that user and group, expires after eight hours, and checks current Telegram admin membership on each request. Open another group's inbox from that group's chat to switch.
+## Production hosting
 
 The production build registers the webhook while retaining pending updates. Set `TELEGRAM_BOT_TOKEN` and connect a private Blob store with `BLOB_READ_WRITE_TOKEN` once for the service. Individual groups do not supply credentials. The original group's configured IDs support existing sessions and old confirmation buttons. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. An interrupted send can produce a duplicate notification.
 
 The production archive starts independently of the Termux archive. Production confirmation buttons use a separate callback prefix so old local tickets cannot confirm new ones with the same number. Use a different bot token to test local polling while the production webhook is active.
 
-## Put the card on G2
+## Run the local practice flow in the simulator
 
 With the local server running on a desktop, open a second terminal:
 
@@ -86,12 +113,3 @@ The server listens on loopback. Anyone using the moderator's local dashboard can
 To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
 
 Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
-
-
-## Connect the Even app to a live group
-
-Pair your G2 with the Even Realities app. Open https://closedloop-two.vercel.app/g2-setup.html on another screen and scan the QR in the Even app's developer tools. For the simulator, launch it with https://closedloop-two.vercel.app/g2/index.html instead. In Telegram send `/inbox@ClosedLoopDemo_bot` in your group, open its inbox link and press Start. Copy the G2 code from the bot's private message into the pairing field inside ClosedLoop. Codes expire after five minutes and can be redeemed once. Reopening the same G2 client with its app data intact restores the paired session. To pair another group, open **Group settings & connection** and select **Disconnect G2 or switch group**. The device session lasts up to eight hours and rechecks group admin membership.
-
-With the app open, have a member submit a request. Claim and finish the displayed ticket using the touchpad, then ask the member to confirm in Telegram. Check that the same ticket shows Resolved on the glasses. Physical device verification is pending.
-
-Run `npm ci && node hosting/build.mjs` to produce `dist/ClosedLoop.ehpk` using the pinned Even Hub CLI. The package is also served at https://closedloop-two.vercel.app/ClosedLoop.ehpk for private-build testing.
