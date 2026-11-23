@@ -31,3 +31,25 @@ jobs:
         with:
           name: ui-screenshots
           path: screenshots/*.png
+
+
+  g2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y libwebkit2gtk-4.1-0 xvfb xauth imagemagick tesseract-ocr
+      - run: npm install --global @evenrealities/evenhub-simulator@0.9.5
+      - name: Exercise the glasses display and touchpad
+        run: dbus-run-session -- xvfb-run -a bash .github/check_g2.sh
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g2-results
+          path: g2-results/
