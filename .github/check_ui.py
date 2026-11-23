@@ -25,6 +25,27 @@ def check():
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"screenshots/{width}.png", animations="disabled")
+            row = {"id":1,"name":"Member","body":"Registration link","created":1}
+            for status, action in (("open","Claim request"), ("taken","Mark complete"), ("waiting",None), ("done",None)):
+                row["status"] = status
+                page.unroute("**/api/state")
+                page.route("**/api/state", lambda route: route.fulfill(json={
+                    "live": True, "moderator": "Alex", "queue": [row],
+                    "health": {"receive":"Webhook","send":"Ready"}
+                }))
+                page.reload()
+                expect(page.locator("#body")).to_have_text("Registration link")
+                expect(page.locator("#history")).to_be_hidden()
+                expect(page.locator("#tickets")).to_be_hidden()
+                expect(page.locator("#confirm")).to_be_hidden()
+                if action:
+                    expect(page.locator("#act")).to_have_text(action)
+                    expect(page.locator("#act")).to_be_visible()
+                else:
+                    expect(page.locator("#act")).to_be_hidden()
+                if status == "done":
+                    expect(page.locator("#state")).to_contain_text("Resolved")
+                    page.screenshot(path=f"screenshots/admin-{width}.png")
             assert not errors, errors
             page.close()
         browser.close()

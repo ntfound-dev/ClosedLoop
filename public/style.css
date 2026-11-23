@@ -19,3 +19,5 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 #signin a{display:inline-block;margin-top:1rem}
 
 #signin a.install{display:inline-block;padding:.75em 1em;background:#124d4d;color:white;border-radius:.5em;text-decoration:none;font-weight:700}
+
+#main{max-width:52rem;margin-inline:auto}#main details{padding:.85rem 0;border-top:1px solid #d5dedc}#main summary{cursor:pointer;font-weight:600}#main details[open]>summary{margin-bottom:.8rem}#activity{margin-top:.75rem}#main .actions:empty{display:none}#main .panel{margin-bottom:.8rem}#main article h2{display:block}
