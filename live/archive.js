@@ -1,4 +1,4 @@
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,17 @@ import { openStore } from '../store.js';
 export async function archive(chat, work) {
   const key = 'groups/' + chat + '/tickets.sqlite';
   for (let attempt = 0; attempt < 8; attempt++) {
-    const prior = await get(key, {access:'private', useCache:false});
+    // The write API uses the storage version, not the HTTP representation's ETag.
+    // Obtain that version before reading so concurrent updates fail the conditional write.
+    let version;
+    try {
+      version = (await head(key)).etag;
+      if (!version) throw Error('Storage returned no write version');
+    } catch (error) {
+      if (!(error instanceof BlobNotFoundError)) throw error;
+    }
+    const prior = version ? await get(key, {access:'private', useCache:false}) : null;
+    if (version && !prior) throw Error('Storage snapshot unavailable');
     const dir = await mkdtemp(join(tmpdir(), 'closedloop-'));
     const file = join(dir, 'tickets.sqlite');
     let db;
@@ -25,7 +35,7 @@ export async function archive(chat, work) {
       db = null;
       try {
         await put(key, await readFile(file), {access:'private', addRandomSuffix:false,
-          ...(prior ? {ifMatch:prior.blob.etag} : {allowOverwrite:false})});
+          ...(prior ? {ifMatch:version} : {allowOverwrite:false})});
         return result;
       } catch (error) {
         if (!(error instanceof BlobPreconditionFailedError) &&

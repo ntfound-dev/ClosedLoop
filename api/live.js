@@ -12,8 +12,13 @@ export async function webhook(update, {archive,deliver,telegramCall}) {
       reply_markup:{inline_keyboard:[[{text:'Open moderator inbox',url:origin+'/#login='+login}]]}});
     return;
   }
-  if (msg && String(msg.chat.id)===cfg.chat)
-    await archive(cfg.chat,store=>incoming(store,msg,cfg));
+  if (msg && String(msg.chat.id)===cfg.chat) {
+    const ticket=await archive(cfg.chat,store=>{
+      incoming(store,msg,cfg);
+      return store.db.prepare('SELECT id,status FROM tasks WHERE source=?').get(msg.message_id);
+    });
+    if (ticket) console.info('Group request persisted',ticket.id,ticket.status);
+  }
   const cb=update?.callback_query;
   if (cb && String(cb.message?.chat?.id)===cfg.chat) {
     const match=/^cloud:(\d+)$/.exec(cb.data || '');
