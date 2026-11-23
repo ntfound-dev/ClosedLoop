@@ -4,27 +4,50 @@ import {cfg,origin,equal,sign,telegramCall,ticketToken,sessionIdentity} from '..
 import {groupAdmin,adminMove,webhook} from '../live/groups.js';
 export {webhook};
 
-export default async function handler(req,res) {
+export default function handler(req,res) {
+  return serve(req,res,{archive,deliver,telegramCall});
+}
+export async function serve(req,res,{archive,deliver,telegramCall}) {
   res.setHeader('Cache-Control','private, no-store');
   const route = req.query?.route;
-  const path = typeof route === 'string' ? '/api/'+route : new URL(req.url,origin).pathname;
+  let path = typeof route === 'string' ? '/api/'+route : new URL(req.url,origin).pathname;
+  const device=path.startsWith('/api/g2/');
+  if (device) {
+    path=path.replace('/api/g2/','/api/');
+    res.setHeader('Access-Control-Allow-Origin','*');
+    res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-ClosedLoop');
+    res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+    if (req.method==='OPTIONS') return res.status(204).end();
+  }
   const json=(code,body)=>res.status(code).json(body);
   try {
-    if (path==='/api/webhook' && req.method==='POST') {
+    if (!device && path==='/api/webhook' && req.method==='POST') {
       if (!equal(req.headers['x-telegram-bot-api-secret-token'],sign('telegram-webhook'))) return json(403,{error:'Forbidden'});
       await webhook(req.body,{archive,deliver,telegramCall});
       return json(200,{ok:true});
     }
-    if (req.method==='POST' && (req.headers['x-closedloop']!=='1' || req.headers.origin!==origin))
+    if (req.method==='POST' && (req.headers['x-closedloop']!=='1' || (!device && req.headers.origin!==origin)))
       return json(403,{error:'Forbidden'});
-    if (path==='/api/login' && req.method==='POST') {
+    if (device && path==='/api/pair' && req.method==='POST') {
+      const code=req.body?.code;
+      const identity=sessionIdentity('g2-pair',code);
+      if (!identity || !await groupAdmin(identity,telegramCall)) return json(401,{error:'Request a fresh pairing code.'});
+      const used=await archive(identity.chat,({db})=>{
+        db.exec('CREATE TABLE IF NOT EXISTS pairings(digest TEXT PRIMARY KEY, expiry INTEGER)');
+        db.prepare('DELETE FROM pairings WHERE expiry<=?').run(Date.now());
+        return db.prepare('INSERT OR IGNORE INTO pairings VALUES(?,?)').run(sign(code),Number(code.split('.')[2])).changes;
+      });
+      if (!used) return json(401,{error:'Pairing code already used.'});
+      return json(200,{token:ticketToken('g2-session',8*3600_000,identity)});
+    }
+    if (!device && path==='/api/login' && req.method==='POST') {
       const identity=sessionIdentity('login',req.body?.token);
       if (!identity || !await groupAdmin(identity,telegramCall)) return json(401,{error:'Request a fresh sign-in link.'});
       res.setHeader('Set-Cookie','__Host-closedloop='+ticketToken('session',8*3600_000,identity)+'; Max-Age=28800; Path=/; HttpOnly; Secure; SameSite=Strict');
       return json(200,{ok:true});
     }
     const session=/(?:^|;\s*)__Host-closedloop=([^;]+)/.exec(req.headers.cookie || '')?.[1];
-    const identity=sessionIdentity('session',session);
+    const identity=device ? sessionIdentity('g2-session',/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]) : sessionIdentity('session',session);
     const admin=identity && await groupAdmin(identity,telegramCall);
     if (!admin) return json(401,{error:'Moderator sign-in required.'});
     if (path==='/api/state' && req.method==='GET') {

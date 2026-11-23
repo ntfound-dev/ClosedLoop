@@ -37,8 +37,9 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
     const target=id ? '-'+id : user===cfg.modId ? cfg.chat : null;
     if (target && await groupAdmin({chat:target,user},call)) {
       const login=ticketToken('login',300000,{chat:target,user});
-      await call('sendMessage',{chat_id:user,text:'Your private admin link expires in five minutes.',
-        reply_markup:button('Open group inbox',origin+'/#login='+login)});
+      const keyboard=button('Open group inbox',origin+'/#login='+login);
+      keyboard.inline_keyboard.push([{text:'Copy G2 pairing code',copy_text:{text:ticketToken('g2-pair',300000,{chat:target,user})}}]);
+      await call('sendMessage',{chat_id:user,text:'Open your inbox, or copy the private pairing code into ClosedLoop in the Even app. Both expire in five minutes.',reply_markup:keyboard});
     } else {
       await call('sendMessage',{chat_id:user,text:target?'Only a current admin of this group can open its inbox.':'Add ClosedLoop to a group, or send /inbox in a group where it is installed.',
         reply_markup:button('Add ClosedLoop to Telegram',groupLink)});

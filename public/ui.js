@@ -1,4 +1,13 @@
 const el=id=>document.getElementById(id);
+const deviceApp=document.documentElement.hasAttribute('data-even');
+const deviceOrigin='https://closedloop-two.vercel.app';
+let deviceSession=deviceApp ? sessionStorage.getItem('closedloop-g2') : null;
+function api(path,options={}) {
+  if (!deviceApp) return fetch('/api/'+path,options);
+  const headers={...options.headers};
+  if (deviceSession) headers.Authorization='Bearer '+deviceSession;
+  return fetch(deviceOrigin+'/api/g2/'+path,{...options,headers,credentials:'omit'});
+}
 const names={open:'Unassigned',taken:'In progress',waiting:'Awaiting confirmation',done:'Resolved'};
 const buttons={open:['take','Claim request'],taken:['finish','Mark complete']};
 let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
@@ -35,19 +44,25 @@ function paint(){
   updateGlass();
 }
 async function refresh(){
-  const res=await fetch('/api/state');if(res.status===401){
+  const res=deviceApp && !deviceSession ? {status:401} : await api('state');if(res.status===401){
+    if (deviceApp) {deviceSession=null;sessionStorage.removeItem('closedloop-g2');}
     snapshot=null; selected=null; el('main').hidden=true; el('signin').hidden=false;
     el('mode').textContent='Moderator access'; updateGlass(); return;
   }
   if(!res.ok)throw Error('Could not load the queue');
   el('main').hidden=false; el('signin').hidden=true;
+  const previous=snapshot;
   snapshot=await res.json();
+  if (current()?.status==='done' && previous) {
+    const next=snapshot.queue.find(r=>r.status==='open' && !previous.queue.some(old=>old.id===r.id));
+    if(next)selected=next.id;
+  }
   if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue[0]?.id;
   paint();
 }
 async function send(path){
   if(busy)return;busy=true;el('act').disabled=true;
-  try {const res=await fetch('/api/'+path,{method:'POST',headers:{'X-ClosedLoop':'1'}});
+  try {const res=await api(path,{method:'POST',headers:{'X-ClosedLoop':'1'}});
     if(!res.ok)throw Error((await res.json()).error);
     if(path==='sample')selected=null;
     el('error').textContent='';
@@ -67,7 +82,7 @@ async function updateGlass(){
   }catch{el('device').textContent='G2 update failed';}finally{updating=false;}
 }
 async function connect(){
-  const {waitForEvenAppBridge,OsEventTypeList:E}=await import('/vendor/even.js');
+  const {waitForEvenAppBridge,OsEventTypeList:E}=await import('./vendor/even.js');
   const b=await waitForEvenAppBridge();
   const result=await b.createStartUpPageContainer({containerTotalNum:1,textObject:[{containerID:1,containerName:'request',xPosition:8,yPosition:8,width:560,height:266,isEventCapture:1,content:'ClosedLoop'}]});
   if(result!==0)throw Error();
@@ -87,7 +102,7 @@ async function connect(){
 async function poll(){try{await refresh();}catch{el('error').textContent='Server is offline.';}setTimeout(poll,snapshot?.live ? 10000 : 5000);}
 async function start(){
   const token=new URLSearchParams(location.hash.slice(1)).get('login');
-  if(token){
+  if(token && !deviceApp){
     history.replaceState(null,'',location.pathname);
     try {
       const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({token})});
@@ -96,5 +111,16 @@ async function start(){
   }
   poll();
 }
+if(deviceApp) el('pair-form').onsubmit=async event=>{
+  event.preventDefault();
+  const input=el('pair-code');
+  try {
+    const response=await api('pair',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({code:input.value.trim()})});
+    const result=await response.json();
+    if(!response.ok) throw Error(result.error || 'Pairing failed.');
+    deviceSession=result.token;sessionStorage.setItem('closedloop-g2',deviceSession);
+    input.value='';el('login-error').textContent='';await refresh();
+  } catch(error){el('login-error').textContent=error.message;}
+};
 start();connect().catch(()=>el('device').textContent='G2 preview');
 

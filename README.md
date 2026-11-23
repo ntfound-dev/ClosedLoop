@@ -87,3 +87,11 @@ To clear a group's local archive, stop the server and remove that group's databa
 
 Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
 
+
+## Connect the Even app to a live group
+
+Pair your G2 with the Even Realities app. Open https://closedloop-two.vercel.app/g2-setup.html on another screen and scan the QR in the Even app's developer tools. For the simulator, launch it with https://closedloop-two.vercel.app/g2/index.html instead. In Telegram send `/inbox@ClosedLoopDemo_bot` in your group, open its inbox link and press Start. Copy the G2 code from the bot's private message into the pairing field inside ClosedLoop. Codes expire after five minutes and can be redeemed once. The device session lasts up to eight hours and rechecks group admin membership.
+
+With the app open, have a member submit a request. Claim and finish the displayed ticket using the touchpad, then ask the member to confirm in Telegram. Check that the same ticket shows Resolved on the glasses. Physical device verification is pending.
+
+Run `npm ci && node hosting/build.mjs` to produce `dist/ClosedLoop.ehpk` using the pinned Even Hub CLI. The package is also served at https://closedloop-two.vercel.app/ClosedLoop.ehpk for private-build testing.
