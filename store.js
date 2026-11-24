@@ -4,6 +4,7 @@ export function openStore(path) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, source INTEGER UNIQUE, requester TEXT, name TEXT, body TEXT, link TEXT, status TEXT DEFAULT 'open', owner TEXT, created INTEGER, taken INTEGER, finished INTEGER, confirmed INTEGER);
+    CREATE TABLE IF NOT EXISTS ticket_cards(task INTEGER PRIMARY KEY, message_id INTEGER, claimant_name TEXT);
     CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, task INTEGER, stage TEXT);
     CREATE TABLE IF NOT EXISTS cursor(value INTEGER);
     INSERT INTO cursor SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM cursor);`);
@@ -18,7 +19,7 @@ export function openStore(path) {
       if (row.changes) db.prepare('INSERT INTO outbox(task,stage) VALUES(?,?)').run(row.lastInsertRowid,'open');
     });
   }
-  function move(id, action, actor) {
+  function move(id, action, actor, claimantName = null) {
     const now = Date.now();
     const rules = {
       take: ["UPDATE tasks SET status='taken',owner=?,taken=? WHERE id=? AND status='open'",[actor,now,id],'taken'],
@@ -28,6 +29,9 @@ export function openStore(path) {
     const rule = rules[action];
     return transaction(() => {
       if (!rule || !db.prepare(rule[0]).run(...rule[1]).changes) return false;
+      if (action === 'take' && claimantName) {
+        db.prepare('INSERT INTO ticket_cards(task,claimant_name) VALUES(?,?) ON CONFLICT(task) DO UPDATE SET claimant_name=excluded.claimant_name').run(id,claimantName);
+      }
       db.prepare('INSERT INTO outbox(task,stage) VALUES(?,?)').run(id,rule[2]);
       return true;
     });

@@ -52,7 +52,7 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
     if (!admin) return json(401,{error:'Moderator sign-in required.'});
     if (path==='/api/state' && req.method==='GET') {
       const state=await archive(identity.chat,({db})=>({
-        queue:db.prepare('SELECT id,name,body,link,status,owner,created,taken,finished,confirmed FROM tasks ORDER BY id DESC').all(),
+        queue:db.prepare('SELECT id,name,body,link,status,owner,created,taken,finished,confirmed,claimant_name FROM tasks LEFT JOIN ticket_cards ON ticket_cards.task=tasks.id ORDER BY id DESC').all(),
         pending:db.prepare('SELECT count(*) AS n FROM outbox').get().n
       }));
       if (state.pending) await deliver(identity.chat);
@@ -61,7 +61,7 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
     }
     const action=/^\/api\/(\d+)\/(take|finish)$/.exec(path);
     if (!action || req.method!=='POST') return json(404,{error:'Action unavailable'});
-    const ok=await archive(identity.chat,store=>adminMove(store,Number(action[1]),action[2],identity.user));
+    const ok=await archive(identity.chat,store=>adminMove(store,Number(action[1]),action[2],identity.user,admin.first_name));
     if (!ok) return json(409,{error:'Status changed. Refresh the card.'});
     await deliver(identity.chat);
     return json(200,{ok:true});

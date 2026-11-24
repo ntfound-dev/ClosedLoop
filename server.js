@@ -26,7 +26,7 @@ http.createServer(async(req,res)=>{
       res.end(await readFile(new URL('./public/'+file,import.meta.url))); return;
     }
     if(req.method==='GET' && path==='/api/state'){
-      return json(200,{live,moderator:cfg.modName,health,queue:db.prepare('SELECT id,name,body,link,status,created,taken,finished,confirmed,owner FROM tasks ORDER BY id DESC').all()});
+      return json(200,{live,moderator:cfg.modName,health,queue:db.prepare('SELECT id,name,body,link,status,created,taken,finished,confirmed,owner,claimant_name FROM tasks LEFT JOIN ticket_cards ON ticket_cards.task=tasks.id ORDER BY id DESC').all()});
     }
     if(req.method!=='POST' || req.headers['x-closedloop']!=='1' || (req.headers.origin && req.headers.origin!=='http://'+host)) return json(403,{error:'Access denied'});
     if(path==='/api/sample' && !live){
@@ -34,7 +34,7 @@ http.createServer(async(req,res)=>{
     } else {
       const m=/^\/api\/(\d+)\/(take|finish|confirm)$/.exec(path);
       if(!m || (live && m[2]==='confirm')) return json(403,{error:'Action unavailable'});
-      if(!store.move(Number(m[1]),m[2],m[2]==='confirm'?'demo-user':cfg.modId || 'demo-mod')) return json(409,{error:'Status changed. Refresh the card.'});
+      if(!store.move(Number(m[1]),m[2],m[2]==='confirm'?'demo-user':cfg.modId || 'demo-mod',cfg.modName)) return json(409,{error:'Status changed. Refresh the card.'});
     }
     if(!live) db.exec('DELETE FROM outbox');
     json(200,{ok:true});

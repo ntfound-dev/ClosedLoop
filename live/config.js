@@ -18,7 +18,7 @@ export async function telegramCall(method, params = {}) {
     signal:AbortSignal.timeout(8000)
   });
   const data = await response.json();
-  if (!data.ok) throw Error('Telegram '+method+' returned '+data.error_code);
+  if (!data.ok) throw Object.assign(Error('Telegram '+method+' returned '+data.error_code),{telegramCode:data.error_code,telegramDescription:data.description});
   return data.result;
 }
 

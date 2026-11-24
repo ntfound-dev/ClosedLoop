@@ -68,13 +68,13 @@ function paint(){
   if(!row) el('list').append(item('p',data.live?'Waiting for a /minta request from the group.':'Add a sample request to start your queue.'));
   el('meta').textContent=row?'#'+row.id+'  /  '+row.name:'';
   el('body').textContent=row?.body || 'No requests yet';
-  const statusText={open:'Unassigned',taken:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · Confirmed by the requester.'};
+  const statusText={open:'Unassigned',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · Confirmed by the requester.'};
   el('state').textContent=row ? statusText[row.status] : data.live ? 'Requests from your Telegram group will appear here.' : 'Add a sample request to begin.';
   const action=buttons[row?.status];
   el('act').hidden=!action;el('act').disabled=busy;el('act').textContent=action?.[1] || '';
   el('confirm').hidden=data.live || row?.status!=='waiting';
   el('link').hidden=!row?.link;if(row?.link)el('link').href=row.link;
-  const events=[['created','Received'],['taken','Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
+  const events=[['created','Received'],['taken',row?.claimant_name?'Claimed by '+row.claimant_name:'Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
   el('history').replaceChildren(...events.filter(([k])=>row?.[k]).map(([k,label])=>item('li',new Date(row[k]).toLocaleTimeString('en-US')+' · '+label)));
   el('health').textContent=data.live?(data.group?'Group '+data.group+' · ':'')+'Incoming messages: '+data.health.receive+' · Delivery: '+data.health.send:'In practice mode, you can confirm a resolution as the requester.';
   updateGlass();

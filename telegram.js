@@ -5,6 +5,38 @@ export function replyParams(task,stage,config,prefix='ok:') {
     return params;
 }
 
+// Keep the Telegram message reference and the outbox acknowledgement in the same archive write.
+export function pendingCard(db) {
+  const event=db.prepare('SELECT task FROM outbox ORDER BY id LIMIT 1').get();
+  if (!event) return;
+  const task=db.prepare('SELECT tasks.*,card.message_id,card.claimant_name FROM tasks LEFT JOIN ticket_cards AS card ON card.task=tasks.id WHERE tasks.id=?').get(event.task);
+  const through=db.prepare('SELECT max(id) AS id FROM outbox WHERE task=?').get(event.task).id;
+  return {task,through};
+}
+
+export function acknowledgeCard(db,{task,through},messageId) {
+  db.prepare('INSERT INTO ticket_cards(task,message_id) VALUES(?,?) ON CONFLICT(task) DO UPDATE SET message_id=excluded.message_id').run(task.id,messageId);
+  db.prepare('DELETE FROM outbox WHERE task=? AND id<=?').run(task.id,through);
+}
+
+export async function syncCard(call,params,messageId) {
+  if (messageId) {
+    try {
+      await call('editMessageText',{chat_id:params.chat_id,message_id:messageId,text:params.text,
+        reply_markup:params.reply_markup || {inline_keyboard:[]}});
+      return messageId;
+    } catch (error) {
+      if (error.telegramCode!==400) throw error;
+      const description=error.telegramDescription || '';
+      if (/message is not modified/i.test(description)) return messageId;
+      if (!/message to edit not found/i.test(description)) throw error;
+    }
+  }
+  const message=await call('sendMessage',params);
+  if (!Number.isSafeInteger(message?.message_id) || message.message_id<=0) throw Error('Missing Telegram message ID');
+  return message.message_id;
+}
+
 export function incoming(store, message, config) {
   if (String(message?.chat?.id) !== config.chat || !['group','supergroup'].includes(message.chat.type)) return;
   const command = (message.text || '').match(/^\/(minta|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
@@ -32,16 +64,19 @@ export function telegram(store, config) {
     const res = await fetch('https://api.telegram.org/bot'+config.token+'/'+method,{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params),signal:AbortSignal.timeout(32000)});
     const data = await res.json();
-    if (!data.ok) throw Error(method+' '+data.error_code+' '+data.description);
+    if (!data.ok) throw Object.assign(Error(method+' '+data.error_code+' '+data.description),{telegramCode:data.error_code,telegramDescription:data.description});
     return data.result;
   }
   async function drain() {
-    const event = db.prepare('SELECT * FROM outbox ORDER BY id LIMIT 1').get();
-    if (!event) return false;
-    const task = db.prepare('SELECT * FROM tasks WHERE id=?').get(event.task);
-    const params = replyParams(task,event.stage,config);
-    await call('sendMessage',params);
-    db.prepare('DELETE FROM outbox WHERE id=?').run(event.id);
+    const job = pendingCard(db);
+    if (!job) return false;
+    const params = replyParams(job.task,job.task.status,config);
+    const messageId = await syncCard(call,params,job.task.message_id);
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      acknowledgeCard(db,job,messageId);
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
     return true;
   }
   async function listen() {

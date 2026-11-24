@@ -1,6 +1,6 @@
 # ClosedLoop
 
-A Telegram group member reports a broken registration link while the event moderator is checking people in. ClosedLoop puts that request on Even G2. The moderator can glance at the message, tap to claim it, and tap again after fixing the link. The person who reported it gets the final say in Telegram.
+At an event, the check-in desk runs out of wristbands. A volunteer sends a request in Telegram. A floor coordinator sees it on Even G2 and taps to take the job. The desk can see who is coming. After the coordinator delivers the wristbands, the volunteer confirms receipt in Telegram.
 
 Each Telegram group has its own inbox. Its current Telegram admins can handle requests. Track: **Messaging & News** at the [Heads Up hackathon](https://dorahacks.io/hackathon/even-realities/detail).
 
@@ -10,9 +10,11 @@ Each Telegram group has its own inbox. Its current Telegram admins can handle re
 
 Choose a group where you can add the bot. The hosted service runs on Vercel, so reviewers can use their own groups without setting environment variables or running Termux. For a walkthrough, use two Telegram accounts so the requester and the moderator can each try their part.
 
-1. **Requester** — From a personal account, send the whole command and request as one message: `/minta@ClosedLoopDemo_bot The registration link has expired. Can you share a new one?` The bot replies with a ticket number. Anonymous admin messages carry the group's identity, so switch to your personal account before sending.
-2. **Group admin** — Tap **Claim request**, share the corrected link in the group, then tap **Mark complete**. The ticket waits for the requester.
-3. **Requester** — Test the link and tap **Confirm resolution** under the bot's reply. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
+1. **Requester** — From a personal account, send the whole command and request as one message: `/minta@ClosedLoopDemo_bot Desk B is out of wristbands. Can someone bring a pack?` The bot replies to that request with a numbered status message. Anonymous admin messages carry the group's identity, so switch to your personal account before sending.
+2. **Group admin** — Tap **Claim request** in Telegram, the inbox or G2. The same Telegram status message now shows the claiming admin’s Telegram first name. Bring the wristbands to desk B, then tap **Mark complete**. The ticket waits for the requester.
+3. **Requester** — When the wristbands arrive, tap **Confirm resolution** on that message. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
+
+The bot edits its status message in place and removes all action buttons when the requester confirms. Ticket history stays available in the inbox. Messages sent before this change keep their original layout. Edits may require the requester to revisit the original thread to see the current action.
 
 Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The link expires after five minutes. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
 
@@ -43,7 +45,7 @@ Run `npm ci && node hosting/build.mjs` to produce `dist/ClosedLoop.ehpk` using t
 
 ## Hackathon scope and build history
 
-The G2 interaction is designed for a moderator who is on their feet: read one member's request and tap to claim it. That tap queues a reply in the same Telegram group so other moderators can see who is handling it. Keep ClosedLoop open on G2 during the demo. The bot reads updates directly from Telegram's Bot API. It does not read phone notifications or display alerts over another G2 app.
+The G2 interaction is designed for a moderator who is on their feet: read one member's request and tap to claim it. That tap updates the ticket’s status message in the same Telegram group so other moderators can see who is handling it. Keep ClosedLoop open on G2 during the demo. The bot reads updates directly from Telegram's Bot API. It does not read phone notifications or display alerts over another G2 app.
 
 A ClosedLoop web UI and practice prototype already existed at the official kickoff (23 November 2026, 16:00 WITA). Vercel records a production deployment created that morning at 10:29 WITA. Later that day, the application source and GitHub Actions workflow were pushed to this repository, and the Playwright runner was fixed. The project uses the existing Even Hub SDK, Telegram Bot API, SQLite and sql.js.
 
@@ -53,9 +55,9 @@ Use the Even Hub simulator or a paired G2 and a consenting test group with ficti
 
 | Time | Action and visible result |
 | --- | --- |
-| 0:00–0:30 | A member reports an expired event link in Telegram. Show their request appearing as a single card on G2. |
-| 0:30–1:00 | Tap to claim the card on G2. Show the bot's acknowledgement in the original thread. |
-| 1:00–1:45 | Share a replacement link in Telegram, then tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
+| 0:00–0:30 | A volunteer asks for wristbands at desk B in Telegram. Show their request appearing as a single card on G2. |
+| 0:30–1:00 | Tap to claim the card on G2. Show the claimant’s name on the original bot reply. |
+| 1:00–1:45 | Deliver the wristbands to desk B and tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
 | 1:45–2:15 | The requester selects **Confirm resolution** in Telegram. Show the card changing to **Resolved** on G2. |
 
 ## Local practice walkthrough
@@ -69,7 +71,7 @@ On a computer or in Termux, use Node.js 24. From the repository root, run `npm s
 
 ## Production hosting
 
-The production build registers the webhook while retaining pending updates. Set `TELEGRAM_BOT_TOKEN` and connect a private Blob store with `BLOB_READ_WRITE_TOKEN` once for the service. Individual groups do not supply credentials. The original group's configured IDs support existing sessions and old confirmation buttons. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. An interrupted send can produce a duplicate notification.
+The production build registers the webhook while retaining pending updates. Set `TELEGRAM_BOT_TOKEN` and connect a private Blob store with `BLOB_READ_WRITE_TOKEN` once for the service. Individual groups do not supply credentials. The original group's configured IDs support existing sessions and old confirmation buttons. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. If delivery stops after first posting a status message and before saving its Telegram message ID, a retry can create a duplicate. Later updates edit the saved message.
 
 The production archive starts independently of the Termux archive. Production confirmation buttons use a separate callback prefix so old local tickets cannot confirm new ones with the same number. Use a different bot token to test local polling while the production webhook is active.
 

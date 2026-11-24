@@ -17,8 +17,8 @@ export async function groupAdmin({chat,user},call) {
     ['creator','administrator'].includes(a.status))?.user || null;
 }
 
-export function adminMove(store,id,action,user) {
-  if (action==='take') return store.move(id,action,user);
+export function adminMove(store,id,action,user,name) {
+  if (action==='take') return store.move(id,action,user,name);
   if (action!=='finish') return false;
   // Any current admin can finish an open claim, including after the claimant leaves.
   const owner=store.db.prepare('SELECT owner FROM tasks WHERE id=? AND status=?').get(id,'taken')?.owner;
@@ -62,7 +62,10 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
     const id=Number(scoped?.[3] || old?.[1]);
     let ok=false;
     if (action==='confirm') ok=await archive(chat,s=>s.move(id,'confirm',user));
-    else if (action && await groupAdmin({chat,user},call)) ok=await archive(chat,s=>adminMove(s,id,action,user));
+    else if (action) {
+      const admin=await groupAdmin({chat,user},call);
+      if (admin) ok=await archive(chat,s=>adminMove(s,id,action,user,admin.first_name));
+    }
     await call('answerCallbackQuery',{callback_query_id:cb.id,text:ok?'Ticket updated.':action==='confirm'?'Only the requester can confirm a pending resolution.':'Only a current group admin can update an active ticket.'}).catch(()=>{});
     if (action) await deliver(chat);
     return;

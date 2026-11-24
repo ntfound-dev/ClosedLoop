@@ -1,33 +1,32 @@
 import {randomUUID} from 'node:crypto';
-import {replyParams} from '../telegram.js';
+import {replyParams,pendingCard,syncCard,acknowledgeCard} from '../telegram.js';
 import {archive} from './archive.js';
 import {telegramCall} from './config.js';
 
-export async function deliver(chat) {
-  const lease = randomUUID();
+export async function deliver(chat,{withArchive=archive,call=telegramCall}={}) {
+  const lease=randomUUID();
   for (let i=0;i<5;i++) {
-    const job = await archive(chat, ({db})=>{
-      const event = db.prepare('SELECT * FROM outbox ORDER BY id LIMIT 1').get();
-      if (!event) return;
-      const lock = db.prepare('SELECT expiry FROM delivery WHERE slot=1').get();
+    const job=await withArchive(chat,({db})=>{
+      const lock=db.prepare('SELECT expiry FROM delivery WHERE slot=1').get();
       if (lock?.expiry>Date.now()) return;
+      const card=pendingCard(db);
+      if (!card) return;
       db.prepare('INSERT OR REPLACE INTO delivery VALUES(1,?,?)').run(lease,Date.now()+30000);
-      const task = db.prepare('SELECT * FROM tasks WHERE id=?').get(event.task);
-      const params=replyParams(task,event.stage,{chat,modName:'Moderator '+task.owner},'confirm:'+chat+':');
-      const actions={open:['Claim request','take'],taken:['Mark complete','finish']};
-      const action=actions[event.stage];
-      if (action) params.reply_markup={inline_keyboard:[[{text:action[0],callback_data:action[1]+':'+chat+':'+task.id}]]};
-      return {id:event.id,params};
+      return card;
     });
     if (!job) return;
-    let sent=false;
+    let messageId;
     try {
-      await telegramCall('sendMessage',job.params);
-      sent=true;
+      const {task}=job;
+      const params=replyParams(task,task.status,{chat,modName:task.claimant_name || 'a group admin'},'confirm:'+chat+':');
+      const actions={open:['Claim request','take'],taken:['Mark complete','finish']};
+      const action=actions[task.status];
+      if (action) params.reply_markup={inline_keyboard:[[{text:action[0],callback_data:action[1]+':'+chat+':'+task.id}]]};
+      messageId=await syncCard(call,params,task.message_id);
     } finally {
-      await archive(chat,({db})=>{
-        if (db.prepare('DELETE FROM delivery WHERE slot=1 AND lease=?').run(lease).changes && sent)
-          db.prepare('DELETE FROM outbox WHERE id=?').run(job.id);
+      await withArchive(chat,({db})=>{
+        const owned=db.prepare('DELETE FROM delivery WHERE slot=1 AND lease=?').run(lease).changes;
+        if (owned && messageId) acknowledgeCard(db,job,messageId);
       });
     }
   }
