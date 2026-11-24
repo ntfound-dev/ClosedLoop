@@ -46,6 +46,12 @@ def check():
                 if status == "done":
                     expect(page.locator("#state")).to_contain_text("Resolved")
                     page.screenshot(path=f"screenshots/admin-{width}.png")
+            page.get_by_role("link", name="Open G2 preview").click()
+            expect(page.locator("#glass-preview")).to_contain_text("Registration link")
+            expect(page.locator("#glass-preview")).to_contain_text("Resolved")
+            expect(page.locator("#act")).to_be_hidden()
+            page.get_by_role("link", name="Back to inbox").click()
+            expect(page.locator("#ticket-detail")).to_be_visible()
             assert not errors, errors
             page.close()
         context = browser.new_context()

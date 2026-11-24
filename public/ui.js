@@ -1,5 +1,14 @@
 const el=id=>document.getElementById(id);
 const deviceApp=document.documentElement.hasAttribute('data-even');
+const preview=!deviceApp && new URLSearchParams(location.search).get('view')==='g2';
+el('view-switch').hidden=deviceApp;
+if(preview){
+  el('page-title').textContent='G2 browser preview';
+  el('view-switch').textContent='Back to inbox';
+  el('view-switch').href=location.pathname;
+  el('ticket-detail').hidden=true;
+  el('glass-preview').hidden=false;
+}
 const deviceOrigin='https://closedloop-two.vercel.app';
 const sessionKey='closedloop-g2';
 let deviceSession=null;
@@ -29,8 +38,18 @@ const buttons={open:['take','Claim request'],taken:['finish','Mark complete']};
 let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
 function current(){return snapshot?.queue.find(row=>row.id===selected);}
 function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+function glassContent(row){
+  return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet';
+}
 function paint(){
   const row=current(), data=snapshot;
+  if(preview){
+    el('glass-preview').textContent=glassContent(row);
+    el('preview-nav').hidden=data.queue.length<2;
+    const index=data.queue.indexOf(row);
+    el('prev-card').disabled=index<=0;
+    el('next-card').disabled=index>=data.queue.length-1;
+  }
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
   el('add-group').hidden=!data.live;
@@ -86,6 +105,12 @@ async function send(path){
   }catch(e){el('error').textContent=e.message;}
   finally{busy=false;await refresh().catch(e=>el('error').textContent=e.message);}
 }
+function stepCard(direction){
+  const rows=snapshot.queue, index=rows.findIndex(r=>r.id===selected);
+  selected=rows[Math.max(0,Math.min(rows.length-1,index+direction))]?.id;paint();
+}
+el('prev-card').onclick=()=>stepCard(-1);
+el('next-card').onclick=()=>stepCard(1);
 el('act').onclick=()=>{const row=current();if(buttons[row?.status])send(row.id+'/'+buttons[row.status][0]);};
 el('confirm').onclick=()=>send(selected+'/confirm');
 el('change-group').onclick=()=>{
@@ -95,7 +120,7 @@ el('change-group').onclick=()=>{
 el('sample').onclick=()=>send('sample');
 async function updateGlass(){
   if(!bridge || updating)return;
-  const row=current(), content=row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet';
+  const row=current(), content=glassContent(row);
   if(content===lastGlass)return;
   updating=true;
   try {if(!await bridge.textContainerUpgrade({containerID:1,containerName:'request',content}))throw Error();
@@ -113,8 +138,7 @@ async function connect(){
     const input=event.textEvent || event.sysEvent;if(!input || !snapshot)return;
     const type=input.eventType ?? E.CLICK_EVENT;
     if(type===E.SCROLL_BOTTOM_EVENT || type===E.SCROLL_TOP_EVENT){
-      const rows=snapshot.queue,i=rows.findIndex(r=>r.id===selected);
-      selected=rows[Math.max(0,Math.min(rows.length-1,i+(type===E.SCROLL_BOTTOM_EVENT?1:-1)))]?.id;paint();
+      stepCard(type===E.SCROLL_BOTTOM_EVENT?1:-1);
     }else if(type===E.CLICK_EVENT && Date.now()-lastTap>800 && !updating && glassId===selected && glassStatus===current()?.status){
       lastTap=Date.now();el('act').onclick();
     }
@@ -124,7 +148,7 @@ async function poll(){try{await refresh();}catch{el('error').textContent='Server
 async function start(){
   const token=new URLSearchParams(location.hash.slice(1)).get('login');
   if(token && !deviceApp){
-    history.replaceState(null,'',location.pathname);
+    history.replaceState(null,'',location.pathname+location.search);
     try {
       const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({token})});
       if(!res.ok)throw Error();

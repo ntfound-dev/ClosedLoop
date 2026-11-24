@@ -16,6 +16,12 @@ Choose a group where you can add the bot. The hosted service runs on Vercel, so 
 
 Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The link expires after five minutes. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
 
+## See the G2 card from a browser
+
+Open your authenticated inbox and select **Open G2 preview**, or use the [hosted browser preview](https://closedloop-two.vercel.app/?view=g2) in the same browser. The card uses the same ticket text and actions as the glasses. In production, **Claim request** and **Mark complete** update the real group ticket. The requester confirms in Telegram.
+
+For local practice, run `npm start` with Telegram credentials unset, then open http://127.0.0.1:4173/?view=g2 and add a sample request. Both browser modes work without the desktop simulator. Use the official simulator below for SDK and touchpad testing.
+
 ## Verification status
 
 | Surface | What has been checked |
