@@ -61,7 +61,7 @@ function browserControls(data,row){
   mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!row || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
     el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
-    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':row.status==='taken'?'Say “Minta konfirmasi” when the work is complete.':'Say “Status tiket”, “Berikutnya” or “Sebelumnya”.';
+    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':row.status==='taken'?'Say “Minta konfirmasi” when the work is complete.':'Say one command at a time: “Status tiket”, “Berikutnya” or “Sebelumnya”.';
   }
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
@@ -135,9 +135,9 @@ el('mic').onclick=async()=>{
     let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
     const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
     if(!res.ok)throw Error('Could not process voice command. Try again.');
-    const {action}=await res.json();
+    const {action,heard}=await res.json();
     if(!sameTicket(session) || session.cancelled || busy)throw Error('Ticket changed. Please try again.');
-    const notice=await runVoiceCommand(row,action);
+    const notice=await runVoiceCommand(row,action,heard);
     if(notice)result.textContent=notice;
   }catch(err){
     if(!sameTicket(session))return;
@@ -223,13 +223,14 @@ async function send(path,voice=false){
   }catch(e){if(voice)throw e;el('error').textContent=e.message;}
   finally{busy=false;await refresh().catch(e=>el('error').textContent=e.message);}
 }
-async function runVoiceCommand(row,action){
+async function runVoiceCommand(row,action,heard){
   if(action==='status')return 'Ticket #'+row.id+' · '+names[row.status];
   if(action==='next' || action==='previous'){
     stepCard(action==='next'?1:-1);
-    return current()?.id===row.id?'No more tickets in this direction.':'';
+    return current()?.id===row.id?'No more tickets in this direction.':'Showing ticket #'+current().id+'.';
   }
-  if(!action || buttons[row.status]?.[0]!==action)throw Error('No matching command for this ticket.');
+  if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
+  if(buttons[row.status]?.[0]!==action)throw Error('Ticket #'+row.id+' is '+names[row.status]+'. Try “Status tiket”.');
   await send(row.id+'/'+action,true);
   return current()?.id===row.id?'Ticket #'+row.id+' · '+names[current().status]:'';
 }
@@ -282,10 +283,10 @@ async function stopVoice(capture){
     for(const chunk of capture.chunks)for(const byte of chunk)binary+=String.fromCharCode(byte);
     const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({pcm:btoa(binary)})});
     if(!res.ok)throw Error('Voice service unavailable');
-    const {action}=await res.json();
+    const {action,heard}=await res.json();
     const row=current();
     if(!row || row.id!==capture.id || row.status!==capture.status || deviceSession!==capture.session || busy)throw Error('Ticket changed. Try again.');
-    notice=await runVoiceCommand(row,action);
+    notice=await runVoiceCommand(row,action,heard);
   }catch(e){notice=e.message;}
   finally{
     processingVoice=false;suppressTapUntil=Date.now()+450;hint(notice);

@@ -1,13 +1,16 @@
 import {cfg} from './config.js';
 
 export function commandFor(text) {
-  const phrase=text.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/\s+/g,' ');
-  if (['saya tangani','ambil tiket','claim request','take request'].includes(phrase)) return 'take';
-  if (['minta konfirmasi','ask for confirmation'].includes(phrase)) return 'finish';
-  if (['berikutnya','next card'].includes(phrase)) return 'next';
-  if (['sebelumnya','previous card'].includes(phrase)) return 'previous';
-  if (['status tiket','ticket status'].includes(phrase)) return 'status';
-  return null;
+  const phrase=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+    .replace(/^(?:tolong|please) /,'').replace(/ (?:dong|please)$/,'');
+  const commands={
+    take:['saya tangani','saya yang tangani','ambil tiket','claim request','take request'],
+    finish:['minta konfirmasi','minta konfirmasi tiket','ask for confirmation'],
+    next:['berikutnya','berikut nya','selanjutnya','lanjut','tiket berikutnya','kartu berikutnya','next','next card','next ticket'],
+    previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previous card','previous ticket'],
+    status:['status','status tiket','status ticket','cek status tiket','apa status tiket ini','ticket status']
+  };
+  return Object.keys(commands).find(action=>commands[action].includes(phrase)) ?? null;
 }
 
 export function wavFromPCM(pcm) {
@@ -20,10 +23,11 @@ export function wavFromPCM(pcm) {
   return Buffer.concat([h,pcm]);
 }
 
-export async function transcribe(audio,filename) {
+export async function transcribe(audio,filename,language) {
   if (!process.env.GROQ_API_KEY) throw Error('Voice transcription is not configured.');
   const form=new FormData();
   form.set('model','whisper-large-v3-turbo'); form.set('response_format','verbose_json');
+  if(language)form.set('language',language);
   form.set('file',new Blob([audio]),filename);
   const res=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
     method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY},body:form,signal:AbortSignal.timeout(20000)});
@@ -43,4 +47,16 @@ export async function readVoiceNote(voice,call) {
   if (bytes.byteLength>2_000_000) throw Error('Voice note too large.');
   const ext=file.file_path.split('.').pop().toLowerCase();
   return transcribe(bytes,'note.'+({oga:'ogg',ogg:'ogg',mp3:'mp3',m4a:'m4a'}[ext] || 'ogg'));
+}
+
+export async function recognizeCommand(audio,filename,recognize=transcribe) {
+  const heard=await recognize(audio,filename);
+  const action=commandFor(heard);
+  if(action || !heard)return {action,heard:heard.slice(0,160)};
+  // Short Indonesian phrases can be decoded as English. Retry only read-only
+  // commands so an alternate interpretation cannot modify a ticket.
+  const retry=await recognize(audio,filename,'id').catch(()=>'');
+  const alternate=commandFor(retry);
+  if(['status','next','previous'].includes(alternate))return {action:alternate,heard:retry.slice(0,160)};
+  return {action:null,heard:heard.slice(0,160)};
 }

@@ -68,9 +68,9 @@ def check():
             page.locator("#mic").click()
             expect(result).to_be_empty()
             page.unroute("**/api/voice")
-            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None}))
+            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None,"heard":"status tiket berikutnya sebelumnya"}))
             page.get_by_role("button", name="Stop and send").click(delay=300)
-            expect(result).to_contain_text("No matching command")
+            expect(result).to_contain_text("Heard “status tiket berikutnya sebelumnya”")
             expect(page.locator("#error")).to_be_empty()
             assert not errors, errors
             page.close()

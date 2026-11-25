@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commandFor,wavFromPCM} from '../live/voice.js';
+import {commandFor,wavFromPCM,recognizeCommand} from '../live/voice.js';
 import {webhook} from '../live/groups.js';
 import {openStore} from '../store.js';
 
@@ -27,4 +27,15 @@ test('admin tags a voice note once and the speaker owns the request',async()=>{
     const row=s.db.prepare('SELECT * FROM tasks').get();
     assert.equal(row.body,'Desk B needs help');assert.equal(row.requester,'8');assert.equal(s.balance(),49);assert.equal(transcripts,1);
   }finally{s.db.close();}
+});
+
+test('voice audit covers common phrases, unrelated speech and safe Indonesian retry',async()=>{
+  for(const [text,expected] of [
+    ['Tolong cek status tiket.','status'],['Status ticket?','status'],['Tiket berikutnya!','next'],
+    ['sebelum-nya','previous'],['Saya yang tangani','take'],['Minta konfirmasi tiket','finish'],
+    ['status tiket berikutnya sebelumnya',null],['jangan ambil tiket',null],['',null]
+  ])assert.equal(commandFor(text),expected,text);
+  const retry=phrase=>recognizeCommand(Buffer.alloc(0),'sample.wav',async(a,f,lang)=>lang?phrase:'unrelated');
+  assert.equal((await retry('berikutnya')).action,'next');
+  assert.equal((await retry('saya tangani')).action,null);
 });

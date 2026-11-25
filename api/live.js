@@ -1,4 +1,4 @@
-import {commandFor,wavFromPCM,transcribe} from '../live/voice.js';
+import {recognizeCommand,wavFromPCM} from '../live/voice.js';
 import {archive} from '../live/archive.js';
 import {deliver} from '../live/delivery.js';
 import {cfg,origin,equal,sign,telegramCall,ticketToken,sessionIdentity} from '../live/config.js';
@@ -86,16 +86,14 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
       const {audio,format}=req.body || {};
       if (!['webm','m4a','ogg'].includes(format) || typeof audio!=='string' || !audio.length || audio.length>700000)
         return json(400,{error:'Invalid microphone recording.'});
-      const action=commandFor(await transcribe(Buffer.from(audio,'base64'),'command.'+format));
-      return json(200,{action});
+      return json(200,await recognizeCommand(Buffer.from(audio,'base64'),'command.'+format));
     }
     if (device && path==='/api/voice' && req.method==='POST') {
       const encoded=req.body?.pcm;
       if (typeof encoded!=='string' || encoded.length>341336) return json(400,{error:'Invalid recording.'});
       const wav=wavFromPCM(Buffer.from(encoded,'base64'));
       if (!wav) return json(400,{error:'Hold to speak for up to eight seconds.'});
-      const action=commandFor(await transcribe(wav,'command.wav'));
-      return json(200,{action});
+      return json(200,await recognizeCommand(wav,'command.wav'));
     }
     const action=/^\/api\/(\d+)\/(take|finish)$/.exec(path);
     if (!action || req.method!=='POST') return json(404,{error:'Action unavailable'});
