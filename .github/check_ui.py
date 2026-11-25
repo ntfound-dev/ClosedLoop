@@ -26,7 +26,7 @@ def check():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"screenshots/{width}.png", animations="disabled")
             row = {"id":1,"name":"Member","body":"Registration link","created":1}
-            for status, action in (("open","Claim request"), ("taken","Mark complete"), ("waiting",None), ("done",None)):
+            for status, action in (("open","I’ll handle this"), ("taken","Ask for confirmation"), ("waiting",None), ("done",None)):
                 row["status"] = status
                 page.unroute("**/api/state")
                 page.route("**/api/state", lambda route: route.fulfill(json={

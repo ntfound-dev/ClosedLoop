@@ -33,9 +33,9 @@ tap() {
 status() {
   curl -fsS "$app/api/state" | jq -e --arg s "$1" '.queue[0].status == $s'
 }
-capture open 'Claim request'
+capture open 'handle this'
 tap
-capture taken 'Mark complete'
+capture taken 'Ask for confirmation'
 status taken
 sleep 1
 tap

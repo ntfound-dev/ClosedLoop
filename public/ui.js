@@ -33,8 +33,8 @@ function api(path,options={}) {
   if (deviceSession) headers.Authorization='Bearer '+deviceSession;
   return fetch(deviceOrigin+'/api/g2/'+path,{...options,headers,credentials:'omit'});
 }
-const names={open:'Unassigned',taken:'In progress',waiting:'Awaiting confirmation',done:'Resolved'};
-const buttons={open:['take','Claim request'],taken:['finish','Mark complete']};
+const names={open:'Unassigned',taken:'Help is on the way',waiting:'Awaiting confirmation',done:'Resolved'};
+const buttons={open:['take','I’ll handle this'],taken:['finish','Ask for confirmation']};
 let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
 function current(){return snapshot?.queue.find(row=>row.id===selected);}
 function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -68,7 +68,7 @@ function paint(){
   if(!row) el('list').append(item('p',data.live?'Waiting for a /minta request from the group.':'Add a sample request to start your queue.'));
   el('meta').textContent=row?'#'+row.id+'  /  '+row.name:'';
   el('body').textContent=row?.body || 'No requests yet';
-  const statusText={open:'Unassigned',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · Confirmed by the requester.'};
+  const statusText={open:'Who can help? Take this request to let the group know.',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · '+(row?.name || 'The requester')+' confirmed they got help.'};
   el('state').textContent=row ? statusText[row.status] : data.live ? 'Requests from your Telegram group will appear here.' : 'Add a sample request to begin.';
   const action=buttons[row?.status];
   el('act').hidden=!action;el('act').disabled=busy;el('act').textContent=action?.[1] || '';

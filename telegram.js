@@ -1,7 +1,7 @@
 export function replyParams(task,stage,config,prefix='ok:') {
-    const text = {open:'Request recorded.',taken:'Claimed by '+config.modName+'.',waiting:'Work marked complete. '+task.name+', has this been resolved?',done:'Resolution confirmed by '+task.name+'.'}[stage];
+    const text = {open:task.name+' needs help. Group admins: who can take this?',taken:config.modName+' is handling this request.',waiting:task.name+', did you get the help you needed?',done:'Resolved · '+task.name+' confirmed they got help.'}[stage];
     const params = {chat_id:config.chat,reply_parameters:{message_id:task.source,allow_sending_without_reply:true},text:'#'+task.id+' · '+text};
-    if (stage === 'waiting') params.reply_markup={inline_keyboard:[[{text:'Confirm resolution',callback_data:prefix+task.id}]]};
+    if (stage === 'waiting') params.reply_markup={inline_keyboard:[[{text:'Yes, I got help',callback_data:prefix+task.id}]]};
     return params;
 }
 

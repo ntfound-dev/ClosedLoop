@@ -11,8 +11,8 @@ Each Telegram group has its own inbox. Its current Telegram admins can handle re
 Choose a group where you can add the bot. The hosted service runs on Vercel, so reviewers can use their own groups without setting environment variables or running Termux. For a walkthrough, use two Telegram accounts so the requester and the moderator can each try their part.
 
 1. **Requester** — From a personal account, send the whole command and request as one message: `/minta@ClosedLoopDemo_bot Desk B is out of wristbands. Can someone bring a pack?` The bot replies to that request with a numbered status message. Anonymous admin messages carry the group's identity, so switch to your personal account before sending.
-2. **Group admin** — Tap **Claim request** in Telegram, the inbox or G2. The same Telegram status message now shows the claiming admin’s Telegram first name. Bring the wristbands to desk B, then tap **Mark complete**. The ticket waits for the requester.
-3. **Requester** — When the wristbands arrive, tap **Confirm resolution** on that message. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
+2. **Group admin** — Tap **I’ll handle this** in Telegram, the inbox or G2. The same Telegram status message now shows the claiming admin’s Telegram first name. Bring the wristbands to desk B, then tap **Ask for confirmation**. The ticket waits for the requester.
+3. **Requester** — When the wristbands arrive, tap **Yes, I got help** on that message. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
 
 The bot edits its status message in place and removes all action buttons when the requester confirms. Ticket history stays available in the inbox. Messages sent before this change keep their original layout. Edits may require the requester to revisit the original thread to see the current action.
 
@@ -20,7 +20,7 @@ Each group has its own tickets. Multiple current admins can handle them. To open
 
 ## See the G2 card from a browser
 
-Open your authenticated inbox and select **Open G2 preview**, or use the [hosted browser preview](https://closedloop-two.vercel.app/?view=g2) in the same browser. The card uses the same ticket text and actions as the glasses. In production, **Claim request** and **Mark complete** update the real group ticket. The requester confirms in Telegram.
+Open your authenticated inbox and select **Open G2 preview**, or use the [hosted browser preview](https://closedloop-two.vercel.app/?view=g2) in the same browser. The card uses the same ticket text and actions as the glasses. In production, **I’ll handle this** and **Ask for confirmation** update the real group ticket. The requester confirms in Telegram.
 
 For local practice, run `npm start` with Telegram credentials unset, then open http://127.0.0.1:4173/?view=g2 and add a sample request. Both browser modes work without the desktop simulator. Use the official simulator below for SDK and touchpad testing.
 
@@ -58,15 +58,15 @@ Use the Even Hub simulator or a paired G2 and a consenting test group with ficti
 | 0:00–0:30 | A volunteer asks for wristbands at desk B in Telegram. Show their request appearing as a single card on G2. |
 | 0:30–1:00 | Tap to claim the card on G2. Show the claimant’s name on the original bot reply. |
 | 1:00–1:45 | Deliver the wristbands to desk B and tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
-| 1:45–2:15 | The requester selects **Confirm resolution** in Telegram. Show the card changing to **Resolved** on G2. |
+| 1:45–2:15 | The requester selects **Yes, I got help** in Telegram. Show the card changing to **Resolved** on G2. |
 
 ## Local practice walkthrough
 
 On a computer or in Termux, use Node.js 24. From the repository root, run `npm start` and open http://127.0.0.1:4173 on that device. Leave Telegram credentials empty for this walkthrough. The local server uses Node's built-in SQLite and the bundled Even Hub SDK.
 
 1. Select **+ Add sample request**. Nadia's expired registration link appears as **Unassigned**.
-2. Select **Claim request**. The card becomes **In progress** and the activity log records the claim.
-3. Select **Mark complete**. The card stays at **Awaiting confirmation**.
+2. Select **I’ll handle this**. The card becomes **In progress** and the activity log records the claim.
+3. Select **Ask for confirmation**. The card stays at **Awaiting confirmation**.
 4. Select **Confirm as requester** to play Nadia's role. The card becomes **Resolved**. Reload the page to see the recorded activity.
 
 ## Production hosting
@@ -93,7 +93,7 @@ Use a test group with the admin's permission and two Telegram accounts, one requ
 2. Copy `.env.example` to `.env`. Set `TELEGRAM_BOT_TOKEN`, the numeric `TELEGRAM_CHAT_ID`, and the moderator's numeric `MODERATOR_ID`. Set `MODERATOR_NAME` to the name the group should see. Keep the token on the moderator's device.
 3. Restart `npm start`. Open the local dashboard on the moderator's device. Check the incoming-message and delivery indicators.
 4. From the requester account, send `/minta@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
-5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Confirm resolution** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
+5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Yes, I got help** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
 
 A moderator can also reply to an existing member message with `/tandai@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.
 

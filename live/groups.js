@@ -51,7 +51,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
   if (cmd?.[2] && cmd[2].toLowerCase()!==cfg.bot.toLowerCase()) return;
   const verb=cmd?.[1]?.toLowerCase();
   if (verb==='start' || verb==='inbox') {
-    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by your request. Group admins can claim and finish it here or open the inbox below.',
+    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by what you need. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms.',
       reply_markup:button('Open group inbox',inboxLink(chat))});
     return;
   }

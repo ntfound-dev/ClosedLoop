@@ -19,7 +19,7 @@ export async function deliver(chat,{withArchive=archive,call=telegramCall}={}) {
     try {
       const {task}=job;
       const params=replyParams(task,task.status,{chat,modName:task.claimant_name || 'a group admin'},'confirm:'+chat+':');
-      const actions={open:['Claim request','take'],taken:['Mark complete','finish']};
+      const actions={open:['I’ll handle this','take'],taken:['Ask for confirmation','finish']};
       const action=actions[task.status];
       if (action) params.reply_markup={inline_keyboard:[[{text:action[0],callback_data:action[1]+':'+chat+':'+task.id}]]};
       messageId=await syncCard(call,params,task.message_id);
