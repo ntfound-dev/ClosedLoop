@@ -70,3 +70,59 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 #voice-result:empty { display: none; }
 #voice-result:not(:empty) { margin: .75rem 0 .25rem; color: #195758; font-weight: 650; }
 #voice-result[data-kind="error"] { color: #873a30; }
+
+/* Telegram onboarding */
+#signin.welcome {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  margin: clamp(24px, 6vh, 64px) auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #cbdad3;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(18, 55, 47, .07);
+}
+.welcome-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 25px 24px;
+  background: linear-gradient(110deg, #113c39, #205954);
+  color: #fff;
+}
+.welcome-cover::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -36px;
+  right: -72px;
+  width: 55%;
+  height: 230px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse, transparent 0 13px, #a7d6bf55 14px 15px, transparent 16px 22px);
+  transform: rotate(28deg);
+}
+#welcome-title {
+  margin: 0;
+  color: inherit;
+  font: 650 clamp(20px, 3vw, 25px)/1.18 Manrope, system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
+#welcome-title em { color: #d4ebc7; font: italic 1.06em/1.15 Georgia, serif; }
+.welcome-body { padding: 20px 24px; font: 450 14px/1.55 Manrope, system-ui, sans-serif; }
+.welcome-body p { margin: 0; font: inherit; color: #415653; }
+#signin.welcome .install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 17px 0;
+  padding: 10px 15px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+.welcome-return { border-top: 1px solid #dce6df; padding-top: 14px; font-size: 13px; }
+.welcome-return strong { font-weight: 750; }
+.welcome-return p { margin: 4px 0 0; }
+.welcome-return code { color: #21544c; font-size: .94em; overflow-wrap: anywhere; }
+.welcome-body #login-error:not(:empty) { margin-top: 12px; color: #8c352e; }
