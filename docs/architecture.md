@@ -1,5 +1,45 @@
 # How a request moves through ClosedLoop
 
+## Production architecture
+
+```mermaid
+flowchart TD
+    TG["Telegram Bot API"] -->|Webhook updates| API["Vercel API"]
+    UI["Web inbox or paired G2"] -->|Fetch tickets or submit action| API
+    API -->|Ticket state or command result| UI
+    API -->|Check group admin role| TG
+    API <-->|Conditional snapshot writes and reads| DB["Private Blob storage: SQLite per group"]
+    API -->|Send pending replies| OUT["Telegram delivery worker"]
+    OUT <-->|Claim pending updates and record delivery| DB
+    OUT -->|Send or edit ticket reply| TG
+    API -->|Voice clip| ASR["Groq Whisper"]
+    ASR -->|Transcript| API
+```
+
+For a spoken moderator command, the API matches the transcript to a supported action. The client can show status or move between cards locally. To claim or finish work, it submits a separate ticket action for the server to authorize.
+
+## Ticket lifecycle
+
+```mermaid
+sequenceDiagram
+    participant R as Requester in Telegram
+    participant S as ClosedLoop
+    participant A as Admin on G2 or web
+    R->>S: Desk B needs wristbands
+    S-->>R: Numbered ticket reply
+    A->>S: Fetch group tickets
+    S-->>A: Show Desk B request
+    A->>S: I will handle this
+    S-->>R: Help is on the way
+    Note over A: Deliver wristbands to Desk B
+    A->>S: Ask for confirmation
+    S-->>R: Did you get help?
+    R->>S: Yes, I got help
+    S-->>R: Resolved
+    A->>S: Refresh tickets
+    S-->>A: Show resolved card
+```
+
 1. Telegram sends a group update to the Vercel webhook. A member can send a request with `/minta`. An admin can also reply to an existing message with `/tandai`. The bot keeps the requester and source message together.
 2. The service persists the ticket and its pending Telegram update in the same group archive. The bot posts a numbered reply and saves its message ID so later transitions can edit it.
 3. The inbox and paired G2 client fetch the group's tickets. A tap on G2 sends an action to the Vercel API. The server checks the user's current group admin role and the ticket's current state before saving the change.

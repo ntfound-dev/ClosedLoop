@@ -16,6 +16,19 @@ Group admins can use `/credits` to check the shared balance. Each group starts w
 
 A group admin can [tag a Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request) or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
 
+## How ClosedLoop works
+
+```mermaid
+flowchart TD
+    TG["Telegram group"] -->|Requests and confirmations| API["ClosedLoop on Vercel"]
+    API -->|Updates the ticket reply| TG
+    G2["Admin on Even G2 or web"] -->|Claim or mark complete| API
+    API -->|Ticket cards| G2
+    API <-->|Read and save group tickets| DB["Private Vercel Blob storage"]
+```
+
+[Production architecture and ticket lifecycle](docs/architecture.md)
+
 ## Verification
 
 A production Telegram request reached **Resolved** and appeared in the web inbox. CI exercises the touchpad in the Even Hub simulator. A complete run on physical glasses is still pending. [Verification record](docs/verification.md) · [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
