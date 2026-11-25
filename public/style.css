@@ -66,3 +66,7 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 #device {display:table}
 #error:not(:empty) {max-width:44rem;margin:1rem auto;padding:.8rem 1rem;background:#fff4df;color:#624315;border-radius:10px}
 @media(hover:none){button:hover:not(:disabled){transform:none}}
+
+#voice-result:empty { display: none; }
+#voice-result:not(:empty) { margin: .75rem 0 .25rem; color: #195758; font-weight: 650; }
+#voice-result[data-kind="error"] { color: #873a30; }

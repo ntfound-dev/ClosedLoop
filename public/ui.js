@@ -48,6 +48,12 @@ function glassContent(row){
 }
 let micSession=null;
 function browserControls(data,row){
+  const result=el('voice-result');
+  const ticketKey=JSON.stringify([data.group,row?.id,row?.status]);
+  if(result.dataset.ticket!==ticketKey){
+    result.textContent='';
+    result.dataset.ticket=ticketKey;
+  }
   const mic=el('mic'), help=el('voice-help');
   mic.hidden=!data.live;
   if(mic.hidden)return;
@@ -96,6 +102,9 @@ el('mic').onclick=async()=>{
   const row=current();
   if(!row || !snapshot?.voiceEnabled || busy)return;
   const session={group:snapshot.group,id:row.id,status:row.status};
+  const result=el('voice-result');
+  result.textContent='';
+  result.removeAttribute('data-kind');
   micSession=session;paint();
   const help=el('voice-help');
   help.textContent='Allow microphone access to speak.';
@@ -119,6 +128,8 @@ el('mic').onclick=async()=>{
     stream.getTracks().forEach(t=>t.stop());
     if(!sameTicket(session) || session.cancelled)throw Error('Recording cancelled.');
     if(!audio.size || audio.size>520000)throw Error('Try a shorter command.');
+    el('mic').removeAttribute('data-recording');
+    el('mic-label').textContent='Checking…';
     help.textContent='Checking command…';el('mic').disabled=true;
     const bytes=new Uint8Array(await audio.arrayBuffer());
     let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
@@ -126,10 +137,12 @@ el('mic').onclick=async()=>{
     if(!res.ok)throw Error('Could not process voice command. Try again.');
     const {action}=await res.json();
     if(!sameTicket(session) || session.cancelled || busy)throw Error('Ticket changed. Please try again.');
-    el('error').textContent='';
     const notice=await runVoiceCommand(row,action);
-    if(notice)el('error').textContent=notice;
-  }catch(err){el('error').textContent=err.name==='NotFoundError'?'No microphone found. Use the ticket controls or open the inbox on your phone.':err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
+    if(notice)result.textContent=notice;
+  }catch(err){
+    if(!sameTicket(session))return;
+    result.dataset.kind='error';
+    result.textContent=err.name==='NotFoundError'?'No microphone found. Use the ticket controls or open the inbox on your phone.':err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
   finally{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());micSession=null;if(snapshot)paint();}
 };
 document.addEventListener('visibilitychange',()=>{
@@ -201,13 +214,13 @@ async function refresh(){
   if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue[0]?.id;
   paint();
 }
-async function send(path){
+async function send(path,voice=false){
   if(busy)return;busy=true;el('act').disabled=true;
   try {const res=await api(path,{method:'POST',headers:{'X-ClosedLoop':'1'}});
     if(!res.ok)throw Error((await res.json()).error);
     if(path==='sample')selected=null;
     el('error').textContent='';
-  }catch(e){el('error').textContent=e.message;}
+  }catch(e){if(voice)throw e;el('error').textContent=e.message;}
   finally{busy=false;await refresh().catch(e=>el('error').textContent=e.message);}
 }
 async function runVoiceCommand(row,action){
@@ -217,8 +230,8 @@ async function runVoiceCommand(row,action){
     return current()?.id===row.id?'No more tickets in this direction.':'';
   }
   if(!action || buttons[row.status]?.[0]!==action)throw Error('No matching command for this ticket.');
-  await send(row.id+'/'+action);
-  return '';
+  await send(row.id+'/'+action,true);
+  return current()?.id===row.id?'Ticket #'+row.id+' · '+names[current().status]:'';
 }
 function stepCard(direction){
   const rows=snapshot.queue, index=rows.findIndex(r=>r.id===selected);

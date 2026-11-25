@@ -11,7 +11,7 @@ def check():
     handler = partial(SimpleHTTPRequestHandler, directory="dist")
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
         Thread(target=server.serve_forever, daemon=True).start()
-        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH"), args=["--no-sandbox"])
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH"), args=["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
         Path("screenshots").mkdir(exist_ok=True)
         for width in (390, 768, 1440):
             page = browser.new_page(viewport={"width": width, "height": 900})
@@ -59,6 +59,19 @@ def check():
             expect(page.locator("#act")).to_be_hidden()
             page.get_by_role("link", name="Back to inbox").click()
             expect(page.locator("#ticket-detail")).to_be_visible()
+            page.route("**/api/voice", lambda route: route.fulfill(json={"action":"status"}))
+            page.locator("#mic").click()
+            page.get_by_role("button", name="Stop and send").click(delay=300)
+            result = page.locator(".voice-controls #voice-result")
+            expect(result).to_have_text("Ticket #1 · Resolved")
+            expect(page.locator("#error")).to_be_empty()
+            page.locator("#mic").click()
+            expect(result).to_be_empty()
+            page.unroute("**/api/voice")
+            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None}))
+            page.get_by_role("button", name="Stop and send").click(delay=300)
+            expect(result).to_contain_text("No matching command")
+            expect(page.locator("#error")).to_be_empty()
             assert not errors, errors
             page.close()
         context = browser.new_context()
