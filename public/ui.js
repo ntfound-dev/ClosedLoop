@@ -84,7 +84,7 @@ function browserControls(data,row){
   }
   picker.value=data.group;
   const people=[...new Set(data.queue.flatMap(r=>[r.name,r.claimant_name]).filter(Boolean))];
-  el('group-people').textContent=people.length?'People on tickets · '+people.join(', '):'No ticket participants yet.';
+  el('group-people').textContent=people.length?people.join(', '):'No ticket participants yet.';
   picker.disabled=!!micSession || busy || groups.length<2;
 }
 el('group-picker').onchange=async e=>{
@@ -194,7 +194,13 @@ function paint(){
   el('link').hidden=!row?.link;if(row?.link)el('link').href=row.link;
   const events=[['created','Received'],['taken',row?.claimant_name?'Claimed by '+row.claimant_name:'Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
   el('history').replaceChildren(...events.filter(([k])=>row?.[k]).map(([k,label])=>item('li',new Date(row[k]).toLocaleTimeString('en-US')+' · '+label)));
-  el('health').textContent=data.live?(data.group?(data.groupTitle || 'Group '+data.group)+' · ':'')+'Incoming messages: '+data.health.receive+' · Delivery: '+data.health.send:'In practice mode, you can confirm a resolution as the requester.';
+  el('receive-row').hidden=el('delivery-row').hidden=!data.live;
+  if(data.live){
+    el('receive-state').textContent=data.health.receive==='Webhook'?'Via Telegram webhook':data.health.receive;
+    el('delivery-state').textContent=data.health.send==='Processing'?'Updates pending':data.health.send==='Ready'?'No pending replies':data.health.send;
+  }
+  el('health').hidden=data.live;
+  el('health').textContent=data.live?'':'Practice mode · You can confirm a resolution as the requester.';
   updateGlass();
 }
 async function refresh(){
@@ -352,5 +358,5 @@ if(deviceApp) el('pair-form').onsubmit=async event=>{
     input.value='';el('login-error').textContent='';await refresh();
   } catch(error){el('login-error').textContent=error.message;}
 };
-start();connect().catch(()=>el('device').textContent='G2 preview');
+start();connect().catch(()=>el('device').textContent=deviceApp?'G2 unavailable':'Browser preview');
 

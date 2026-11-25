@@ -41,6 +41,12 @@ def check():
                 expect(page.locator("#mic")).to_be_visible()
                 assert page.locator("#group-picker option:checked").text_content() == "team"
                 assert "Member" in page.locator("#group-people").text_content()
+                if status == "open":
+                    page.locator("#group-settings summary").click()
+                    expect(page.locator("#delivery-state")).to_have_text("No pending replies")
+                    expect(page.locator("#receive-state")).to_have_text("Via Telegram webhook")
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+                    page.locator("#group-settings summary").click()
                 if action:
                     expect(page.locator("#mic")).to_be_enabled()
                     expect(page.locator("#act")).to_have_text(action)
@@ -91,7 +97,7 @@ def check():
         page = context.new_page()
         page.goto(url)
         expect(page.locator("#main")).to_be_visible()
-        page.get_by_text("Group settings & connection", exact=True).click()
+        page.get_by_text("Telegram group", exact=True).click()
         page.locator("#change-group").click()
         expect(page.locator("#pair-form")).to_be_visible()
         context.close()

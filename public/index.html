@@ -18,11 +18,23 @@
     <details id="activity" hidden><summary>Ticket history</summary><ol id="history"></ol><a id="link" hidden target="_blank" rel="noopener">Open original message ↗</a></details>
   </section>
   <details id="tickets" hidden><summary>Browse tickets <span id="count">0</span></summary><div id="list"></div></details>
-  <details><summary>Group settings &amp; connection</summary>
-    <div id="web-groups" hidden><label>Active group <select id="group-picker"></select></label><p>Open /inbox in each Telegram group once to add it to this browser.</p><p id="group-people"></p></div>
-    <a id="add-group" href="https://t.me/ClosedLoopDemo_bot?startgroup=setup" hidden>Add to another group ↗</a>
-    <button id="change-group" type="button" hidden>Disconnect G2 or switch group</button>
-    <p id="device">G2 preview</p><p id="health"></p>
+  <details id="group-settings"><summary>Telegram group</summary>
+    <div class="group-card">
+      <div id="web-groups" hidden>
+        <label for="group-picker">Group inbox</label>
+        <select id="group-picker" aria-describedby="group-hint"></select>
+        <p id="group-hint">To switch here, first open the inbox from <code>/inbox</code> in the other group.</p>
+        <div class="group-members"><strong>People on tickets</strong><span id="group-people"></span></div>
+      </div>
+      <a id="add-group" href="https://t.me/ClosedLoopDemo_bot?startgroup=setup" hidden>Add bot to another group ↗</a>
+      <button id="change-group" type="button" hidden>Disconnect G2 or switch group</button>
+      <dl class="connection-list">
+        <div><dt>Display</dt><dd id="device">Browser preview</dd></div>
+        <div id="receive-row" hidden><dt>Telegram requests</dt><dd id="receive-state"></dd></div>
+        <div id="delivery-row" hidden><dt>Bot replies</dt><dd id="delivery-state"></dd></div>
+      </dl>
+      <p id="health" hidden></p>
+    </div>
   </details>
 </main>
 <p role="alert" id="error"></p>

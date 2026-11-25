@@ -143,3 +143,25 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
   #mic,#preview-nav button {min-height:44px;font-size:13px}
   #preview-nav {padding:3px 0}
 }
+
+#group-settings .group-card {
+  max-width: 36rem;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#group-settings #group-picker {max-width:100%;min-height:44px;margin:5px 0;font-size:14px}
+#group-settings #group-hint {margin:4px 0 13px;font-size:12px;line-height:1.5}
+.group-members,.connection-list > div {display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.group-members span,.connection-list dd {text-align:end;overflow-wrap:anywhere;min-width:0}
+.group-members strong,.connection-list dt {font-size:12px;color:#465a54}
+#group-settings #add-group {display:inline-flex;align-items:center;min-height:44px;font-size:13px}
+.connection-list {margin:8px 0 0;padding:6px 12px;border-radius:9px;background:#f2f6f3}
+.connection-list > div {padding:7px 0}
+.connection-list > div + div {border-top:1px solid #dce6de}
+.connection-list dd,.connection-list #device {margin:0;padding:0;color:#234e43;background:transparent;font:600 12px/1.5 Manrope,system-ui,sans-serif}
+#main {padding-bottom:clamp(18px,4vw,40px)}
+#error:empty {margin:0}
