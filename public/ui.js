@@ -61,18 +61,25 @@ function browserControls(data,row){
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
   const key='closedloop-groups-'+data.adminId;
-  let groups=[data.group];
+  let groups=[data.group], titles={};
   try{
+    titles=JSON.parse(localStorage.getItem(key+'-titles') || '{}') || {};
+    if(data.groupTitle)titles[data.group]=data.groupTitle;
+    localStorage.setItem(key+'-titles',JSON.stringify(titles));
     const known=JSON.parse(localStorage.getItem(key)||'[]');
     groups=[...new Set([data.group,...known.filter(g=>typeof g==='string' && /^-\d+$/.test(g))])];
     localStorage.setItem(key,JSON.stringify(groups));
   }catch{}
   const picker=el('group-picker');
-  if(picker.dataset.groups!==groups.join(',')){
-    picker.replaceChildren(...groups.map(g=>new Option('Group '+g,g)));
-    picker.dataset.groups=groups.join(',');
+  const labels=groups.map(g=>g===data.group && data.groupTitle || titles[g] || 'Group '+g);
+  const signature=JSON.stringify([groups,labels]);
+  if(picker.dataset.groups!==signature){
+    picker.replaceChildren(...groups.map((g,i)=>new Option(labels[i],g)));
+    picker.dataset.groups=signature;
   }
   picker.value=data.group;
+  const people=[...new Set(data.queue.flatMap(r=>[r.name,r.claimant_name]).filter(Boolean))];
+  el('group-people').textContent=people.length?'People on tickets · '+people.join(', '):'No ticket participants yet.';
   picker.disabled=!!micSession || busy || groups.length<2;
 }
 el('group-picker').onchange=async e=>{
@@ -130,7 +137,7 @@ document.addEventListener('visibilitychange',()=>{
 function paint(){
   const row=current(), data=snapshot;
   if(preview){
-    el('glass-sender').textContent=row?'#'+row.id+' · '+row.name.slice(0,22):'ClosedLoop';
+    el('glass-sender').textContent=row?'#'+row.id+' · From '+row.name.slice(0,22):'ClosedLoop';
     el('glass-status').textContent=row?names[row.status]:'Standby';
     el('glass-message').textContent=row?row.body.slice(0,105):'No requests yet';
     el('glass-next').textContent=row?(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'';
@@ -159,11 +166,11 @@ function paint(){
     const avatar=item('i',r.name.slice(0,1).toUpperCase());
     avatar.setAttribute('aria-hidden','true');
     b.dataset.status=r.status;
-    b.append(avatar,item('strong',r.body.slice(0,80)),item('span','#'+r.id+' · '+r.name+' · '+names[r.status]));
+    b.append(avatar,item('strong',r.body.slice(0,80)),item('span','#'+r.id+' · From '+r.name+(r.claimant_name?' · Handled by '+r.claimant_name:'')+' · '+names[r.status]));
     b.onclick=()=>{selected=r.id;el('tickets').open=false;el('activity').open=false;paint();};return b;
   }));
   if(!row) el('list').append(item('p',data.live?'Waiting for a /minta request from the group.':'Add a sample request to start your queue.'));
-  el('meta').textContent=row?'#'+row.id+'  /  '+row.name:'';
+  el('meta').textContent=row?'#'+row.id+' · From '+row.name:'';
   el('body').textContent=row?.body || 'No requests yet';
   const statusText={open:'Who can help? Take this request to let the group know.',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · '+(row?.name || 'The requester')+' confirmed they got help.'};
   el('state').textContent=row ? statusText[row.status] : data.live ? 'Requests from your Telegram group will appear here.' : 'Add a sample request to begin.';
@@ -173,7 +180,7 @@ function paint(){
   el('link').hidden=!row?.link;if(row?.link)el('link').href=row.link;
   const events=[['created','Received'],['taken',row?.claimant_name?'Claimed by '+row.claimant_name:'Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
   el('history').replaceChildren(...events.filter(([k])=>row?.[k]).map(([k,label])=>item('li',new Date(row[k]).toLocaleTimeString('en-US')+' · '+label)));
-  el('health').textContent=data.live?(data.group?'Group '+data.group+' · ':'')+'Incoming messages: '+data.health.receive+' · Delivery: '+data.health.send:'In practice mode, you can confirm a resolution as the requester.';
+  el('health').textContent=data.live?(data.group?(data.groupTitle || 'Group '+data.group)+' · ':'')+'Incoming messages: '+data.health.receive+' · Delivery: '+data.health.send:'In practice mode, you can confirm a resolution as the requester.';
   updateGlass();
 }
 async function refresh(){

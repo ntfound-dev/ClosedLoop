@@ -4,6 +4,16 @@ import {deliver} from '../live/delivery.js';
 import {cfg,origin,equal,sign,telegramCall,ticketToken,sessionIdentity} from '../live/config.js';
 import {groupAdmin,adminMove,webhook} from '../live/groups.js';
 export {webhook};
+const titles=new Map();
+async function groupTitle(chat,call){
+  const saved=titles.get(chat);
+  if(saved && saved.expires>Date.now())return saved.title;
+  let title=saved?.title || '';
+  try {title=(await call('getChat',{chat_id:chat}))?.title || title;} catch { /* keep the inbox available during metadata failures */ }
+  if(titles.size>=256)titles.delete(titles.keys().next().value);
+  titles.set(chat,{title,expires:Date.now()+(title?300000:30000)});
+  return title;
+}
 
 export default function handler(req,res) {
   return serve(req,res,{archive,deliver,telegramCall});
@@ -69,7 +79,7 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
         pending:db.prepare('SELECT count(*) AS n FROM outbox').get().n
       }));
       if (state.pending) await deliver(identity.chat);
-      return json(200,{live:true,voiceEnabled:!!process.env.GROQ_API_KEY,moderator:admin.first_name,adminId:identity.user,group:identity.chat,queue:state.queue,
+      return json(200,{live:true,voiceEnabled:!!process.env.GROQ_API_KEY,moderator:admin.first_name,adminId:identity.user,group:identity.chat,groupTitle:await groupTitle(identity.chat,telegramCall),queue:state.queue,
         health:{receive:'Webhook',send:state.pending?'Processing':'Ready'}});
     }
     if (!device && path==='/api/voice' && req.method==='POST') {

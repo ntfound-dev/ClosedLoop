@@ -30,7 +30,7 @@ def check():
                 row["status"] = status
                 page.unroute("**/api/state")
                 page.route("**/api/state", lambda route: route.fulfill(json={
-                    "live": True, "moderator": "Alex", "adminId":"7", "group":"-101", "voiceEnabled":True, "queue": [row],
+                    "live": True, "moderator": "Alex", "adminId":"7", "group":"-101", "groupTitle":"team", "voiceEnabled":True, "queue": [row],
                     "health": {"receive":"Webhook","send":"Ready"}
                 }))
                 page.reload()
@@ -39,6 +39,8 @@ def check():
                 expect(page.locator("#tickets")).to_be_hidden()
                 expect(page.locator("#confirm")).to_be_hidden()
                 expect(page.locator("#mic")).to_be_visible()
+                assert page.locator("#group-picker option:checked").text_content() == "team"
+                assert "Member" in page.locator("#group-people").text_content()
                 if action:
                     expect(page.locator("#mic")).to_be_enabled()
                     expect(page.locator("#act")).to_have_text(action)

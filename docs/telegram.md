@@ -27,3 +27,5 @@ Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). A 
 ## Switch between groups on the web
 
 Open `/inbox@ClosedLoopDemo_bot` in each group you administer and follow the private inbox link in the same browser. Under **Group settings & connection**, use **Active group** to revisit a group. The server rechecks your admin rights. Each group keeps its tickets and credits separate.
+
+The group picker uses Telegram group titles. **People on tickets** lists names recorded on requests and claims in the active group. Members appear when they participate in a ticket. Existing tickets keep the names recorded at the time.
