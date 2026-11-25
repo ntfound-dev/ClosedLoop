@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cfg,origin,ticketToken,sessionIdentity} from '../live/config.js';
+import {openStore} from '../store.js';
 import {serve} from '../api/live.js';
 
 test('switch checks the target membership and rejects stale group actions',async()=>{
@@ -17,4 +18,24 @@ test('switch checks the target membership and rejects stale group actions',async
   const ok=await post('switch','-102');
   assert.equal(ok.code,200);
   assert.deepEqual(sessionIdentity('session',ok.headers['Set-Cookie'].split(';')[0].split('=')[1]),{chat:'-102',user:'7'});
+});
+
+test('web login grants can establish exactly one session',async()=>{
+  cfg.token='test';
+  const store=openStore(':memory:');
+  const token=ticketToken('login',300000,{chat:'-101',user:'7'});
+  const io={archive:async(chat,work)=>work(store),telegramCall:async()=>[{status:'creator',user:{id:7}}]};
+  async function login(){
+    const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(){}};
+    await serve({method:'POST',url:'/api/login',body:{token},headers:{origin,'x-closedloop':'1'}},res,io);
+    return res;
+  }
+  try{
+    const first=await login();
+    assert.equal(first.code,200);
+    assert.ok(first.headers['Set-Cookie']);
+    const second=await login();
+    assert.equal(second.code,401);
+    assert.equal(second.headers['Set-Cookie'],undefined);
+  }finally{store.db.close();}
 });

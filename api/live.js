@@ -15,6 +15,17 @@ async function groupTitle(chat,call){
   return title;
 }
 
+// Reuse the G2 redemption ledger so previously spent codes stay spent.
+async function consumeGrant(archive,chat,token){
+  const expiry=Number(token.split('.').at(-2));
+  return archive(chat,({db})=>{
+    db.exec('CREATE TABLE IF NOT EXISTS pairings(digest TEXT PRIMARY KEY, expiry INTEGER)');
+    db.prepare('DELETE FROM pairings WHERE expiry<=?').run(Date.now());
+    if(expiry<=Date.now())return false;
+    return db.prepare('INSERT OR IGNORE INTO pairings VALUES(?,?)').run(sign(token),expiry).changes===1;
+  });
+}
+
 export default function handler(req,res) {
   return serve(req,res,{archive,deliver,telegramCall});
 }
@@ -43,17 +54,14 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
       const code=req.body?.code;
       const identity=sessionIdentity('g2-pair',code);
       if (!identity || !await groupAdmin(identity,telegramCall)) return json(401,{error:'Request a fresh pairing code.'});
-      const used=await archive(identity.chat,({db})=>{
-        db.exec('CREATE TABLE IF NOT EXISTS pairings(digest TEXT PRIMARY KEY, expiry INTEGER)');
-        db.prepare('DELETE FROM pairings WHERE expiry<=?').run(Date.now());
-        return db.prepare('INSERT OR IGNORE INTO pairings VALUES(?,?)').run(sign(code),Number(code.split('.')[2])).changes;
-      });
+      const used=await consumeGrant(archive,identity.chat,code);
       if (!used) return json(401,{error:'Pairing code already used.'});
       return json(200,{token:ticketToken('g2-session',8*3600_000,identity)});
     }
     if (!device && path==='/api/login' && req.method==='POST') {
       const identity=sessionIdentity('login',req.body?.token);
       if (!identity || !await groupAdmin(identity,telegramCall)) return json(401,{error:'Request a fresh sign-in link.'});
+      if (!await consumeGrant(archive,identity.chat,req.body.token)) return json(401,{error:'Request a fresh sign-in link.'});
       res.setHeader('Set-Cookie','__Host-closedloop='+ticketToken('session',8*3600_000,identity)+'; Max-Age=28800; Path=/; HttpOnly; Secure; SameSite=Strict');
       return json(200,{ok:true});
     }

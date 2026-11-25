@@ -48,5 +48,6 @@ A production Telegram request reached **Resolved** and appeared in the web inbox
 | Pair Even G2 or try the simulator | [G2 guide](docs/g2.md) |
 | Follow a ticket through the backend and storage | [System architecture](docs/architecture.md) |
 | Run locally or configure production | [Development and hosting](docs/operations.md) |
+| Review security findings, fixes and remaining risks | [Security audit](docs/security-audit.md) |
 | Review test evidence and hardware limitations | [Verification](docs/verification.md) |
 | Record the hackathon walkthrough | [Demo and build history](docs/demo.md) |
