@@ -1,6 +1,6 @@
 # ClosedLoop
 
-ClosedLoop gives Telegram group admins a queue of requests that need a response. A member marks a message, an admin takes responsibility, and the member confirms when the work is done. A coordinator wearing Even G2 can read the request and tell the group they are handling it with one tap.
+ClosedLoop gives Telegram group admins a queue of requests that need a response. A member marks a message, an admin takes responsibility, and the member confirms when the work is done. A coordinator wearing Even G2 can read the request and tell the group they are handling it by tapping the touchpad or holding it and saying **“I’ll handle this.”**
 
 [Add the Telegram bot](https://t.me/ClosedLoopDemo_bot?startgroup=setup) · [Open the admin inbox](https://closedloop-two.vercel.app)
 
@@ -13,6 +13,12 @@ ClosedLoop gives Telegram group admins a queue of requests that need a response.
 Use two accounts to experience both roles. Each group has its own inbox. [Group setup and admin access](docs/telegram.md)
 
 Group admins can use `/credits` to check the shared balance. Each group starts with 50 requests and can add 1,000 for 50 Telegram Stars. [Group credit guide](docs/telegram.md#shared-group-credits)
+
+## Tap or speak
+
+On Even G2, hold the touchpad, speak, then release. In the web inbox, select **Use microphone**, speak, then select **Stop and send**. Try **“Ticket status”**, **“Next ticket”** or **“Previous ticket”** to browse. Say **“Saya tangani”** to take an open request or **“Mark complete”** to ask the requester to confirm in Telegram.
+
+Groq Whisper transcribes English and Indonesian speech. For unfamiliar wording, the server can use Groq (default), OpenAI GPT or Anthropic Claude to interpret navigation and status requests. [AI provider setup](docs/operations.md#voice-intent-provider)
 
 A group admin can [tag a Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request) or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
 

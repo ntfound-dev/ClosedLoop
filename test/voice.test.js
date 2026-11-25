@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commandFor,wavFromPCM,recognizeCommand} from '../live/voice.js';
+import {interpretNavigation,commandFor,wavFromPCM,recognizeCommand} from '../live/voice.js';
 import {webhook} from '../live/groups.js';
 import {openStore} from '../store.js';
 
@@ -56,4 +56,26 @@ test('joined words in short recordings match a single read-only command',async()
   }
   const result=await recognizeCommand(Buffer.alloc(0),'clip.webm',async()=>'Statustiket.',async()=>{throw Error('Unexpected fallback');});
   assert.deepEqual(result,{action:'status',heard:'Statustiket.'});
+});
+
+test('alternative intent providers use their own credentials and only return navigation',async()=>{
+  for(const provider of ['openai','anthropic']){
+    const env={VOICE_INTENT_PROVIDER:provider,OPENAI_API_KEY:'openai-test',ANTHROPIC_API_KEY:'anthropic-test'};
+    async function classify(output){
+      return interpretNavigation('show the older ticket',env,async(url,options)=>{
+        const body=JSON.parse(options.body);
+        assert.equal(body.messages.at(-1).content,'show the older ticket');
+        if(provider==='anthropic'){
+          assert.equal(new URL(url).hostname,'api.anthropic.com');
+          assert.equal(options.headers['x-api-key'],'anthropic-test');
+          return Response.json({content:[{type:'text',text:output}]});
+        }
+        assert.equal(new URL(url).hostname,'api.openai.com');
+        assert.equal(options.headers.Authorization,'Bearer openai-test');
+        return Response.json({choices:[{message:{content:output}}]});
+      });
+    }
+    assert.equal(await classify('previous'),'previous');
+    assert.equal(await classify('finish'),null);
+  }
 });
