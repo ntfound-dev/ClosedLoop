@@ -54,8 +54,8 @@ export function incoming(store, message, config) {
   if (!body || !original?.from || original.from.is_bot || original.sender_chat) return;
   const source = original.message_id;
   const slug = message.chat.username || (config.chat.startsWith('-100') ? 'c/'+config.chat.slice(4) : '');
-  store.add({source,requester:String(original.from.id),name:original.from.first_name,body,
-    link:slug ? 'https://t.me/'+slug+'/'+source : null});
+  return store.add({source,requester:String(original.from.id),name:original.from.first_name,body,
+    link:slug ? 'https://t.me/'+slug+'/'+source : null},config.metered);
 }
 
 export function telegram(store, config) {

@@ -13,3 +13,9 @@ Choose a group where you can add the bot. The hosted service runs on Vercel, so 
 The bot edits its status message in place and removes all action buttons when the requester confirms. Ticket history stays available in the inbox. Messages sent before this change keep their original layout. Edits may require the requester to revisit the original thread to see the current action.
 
 Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The link expires after five minutes. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
+
+## Shared group credits
+
+Send `/credits@ClosedLoopDemo_bot` in the group to view its balance. Each group starts with 50 credits. Only a newly saved request consumes one credit. Replies, retries, G2 actions and confirmations are included. Existing tickets can be completed even when the balance is zero.
+
+A current group admin can open the private invoice from the balance message and purchase 1,000 non-expiring credits for **50 Telegram Stars**. Check the group ID and price in the invoice. Telegram confirms payment before the bot adds credits. Check /credits again for the updated balance. For purchase help or a refund, privately send the bot `/paysupport` followed by the group ID, Telegram receipt reference and a description. Use `/terms` to read the package terms.

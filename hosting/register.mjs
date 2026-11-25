@@ -26,7 +26,7 @@ if (process.env.VERCEL_ENV === 'production') {
     await del('groups/'+probe+'/tickets.sqlite');
   }
   const url=origin+'/api/webhook';
-  await telegramCall('setWebhook',{url,secret_token:sign('telegram-webhook'),allowed_updates:['message','callback_query'],drop_pending_updates:false});
+  await telegramCall('setWebhook',{url,secret_token:sign('telegram-webhook'),allowed_updates:['message','callback_query','pre_checkout_query'],drop_pending_updates:false});
   if ((await telegramCall('getWebhookInfo')).url!==url) throw Error('Webhook registration failed');
   console.log('Production webhook registered and verified.');
 }

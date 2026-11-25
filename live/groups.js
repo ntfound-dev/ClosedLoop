@@ -1,4 +1,5 @@
 import {cfg,origin,ticketToken} from './config.js';
+import {paymentUpdate,creditLink} from './billing.js';
 import {incoming} from '../telegram.js';
 
 const groupLink='https://t.me/'+cfg.bot+'?startgroup=setup';
@@ -26,6 +27,7 @@ export function adminMove(store,id,action,user,name) {
 }
 
 export async function webhook(update,{archive,deliver,telegramCall:call}) {
+  if (await paymentUpdate(update,{archive,telegramCall:call},groupAdmin)) return;
   const msg=update?.message, cb=update?.callback_query;
   const room=msg?.chat || cb?.message?.chat;
   if (!room) return;
@@ -50,8 +52,13 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
   const cmd=/^\/(\w+)(?:@(\w+))?(?:\s|$)/i.exec(body);
   if (cmd?.[2] && cmd[2].toLowerCase()!==cfg.bot.toLowerCase()) return;
   const verb=cmd?.[1]?.toLowerCase();
+  if (verb==='credits') {
+    const n=await archive(chat,s=>s.balance());
+    await call('sendMessage',{chat_id:chat,text:'Group balance: '+Math.max(0,n)+' request credits. One credit per new request. Only admins can buy credits.',reply_markup:creditLink(chat)});
+    return;
+  }
   if (verb==='start' || verb==='inbox') {
-    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by what you need. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms.',
+    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by what you need. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
       reply_markup:button('Open group inbox',inboxLink(chat))});
     return;
   }
@@ -77,6 +84,10 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
     return;
   }
   if (verb==='tandai' && !await groupAdmin({chat,user},call)) return;
-  await archive(chat,s=>incoming(s,msg,{chat,bot:cfg.bot,modId:user}));
+  const result=await archive(chat,s=>incoming(s,msg,{chat,bot:cfg.bot,modId:user,metered:true}));
+  if (result==='empty') {
+    await call('sendMessage',{chat_id:chat,text:'Group credits are used up. An admin can top up, then resend this request. Existing requests stay available.',reply_markup:creditLink(chat)});
+    return;
+  }
   await deliver(chat);
 }

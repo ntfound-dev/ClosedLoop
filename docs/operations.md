@@ -51,3 +51,9 @@ The server listens on loopback. Anyone using the moderator's local dashboard can
 To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
 
 Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
+
+## Payment operations
+
+Production processes Telegram Stars pre-checkout queries, payment receipts and refund updates through the authenticated webhook. Each group's archive stores Telegram charge IDs to deduplicate receipts. Refunds reverse the pack; any credits already spent are offset against future top-ups. Existing tickets from before metering are grandfathered. Local practice is unmetered.
+
+The account configured in MODERATOR_ID handles /paysupport. Keep a private bot conversation open on that account. Reply privately through the bot with `/payreply USER_ID response`. For an approved refund, use `/payrefund GROUP_ID TELEGRAM_CHARGE_ID` in that private chat. Verify the receipt before authorizing a refund. Retain recoverable backups of the private group archives, including payment records.
