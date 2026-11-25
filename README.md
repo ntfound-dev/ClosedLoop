@@ -12,6 +12,8 @@ ClosedLoop gives Telegram group admins a queue of requests that need a response.
 
 Use two accounts to experience both roles. Each group has its own inbox. [Group setup and admin access](docs/telegram.md)
 
+Group admins can use `/credits` to check the shared balance. Each group starts with 50 requests and can add 1,000 for 50 Telegram Stars. [Group credit guide](docs/telegram.md#shared-group-credits)
+
 ## Verification
 
 A production Telegram request reached **Resolved** and appeared in the web inbox. CI exercises the touchpad in the Even Hub simulator. A complete run on physical glasses is still pending. [Verification record](docs/verification.md) · [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
@@ -20,7 +22,7 @@ A production Telegram request reached **Resolved** and appeared in the web inbox
 
 | I want to… | Guide |
 | --- | --- |
-| Understand the use case, buyer and proposed pricing | [Product and business model](docs/product.md) |
+| Understand the use case, buyer and credit pricing | [Product and business model](docs/product.md) |
 | Install the bot and open my group's inbox | [Telegram guide](docs/telegram.md) |
 | Pair Even G2 or try the simulator | [G2 guide](docs/g2.md) |
 | Follow a ticket through the backend and storage | [System architecture](docs/architecture.md) |
