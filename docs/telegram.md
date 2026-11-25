@@ -23,3 +23,7 @@ A current group admin can open the private invoice from the balance message and 
 ## Turn a voice note into a request
 
 Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). A current group admin replies directly to that note with `/tandai@ClosedLoopDemo_bot`. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
+
+## Switch between groups on the web
+
+Open `/inbox@ClosedLoopDemo_bot` in each group you administer and follow the private inbox link in the same browser. Under **Group settings & connection**, use **Active group** to revisit a group. The server rechecks your admin rights. Each group keeps its tickets and credits separate.

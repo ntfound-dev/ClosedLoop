@@ -28,7 +28,11 @@ function rememberDevice(token){
   } catch { /* Pairing still works for this open page. */ }
 }
 function api(path,options={}) {
-  if (!deviceApp) return fetch('/api/'+path,options);
+  if (!deviceApp) {
+    const headers={...options.headers};
+    if(options.method==='POST' && snapshot?.group)headers['X-Group']=snapshot.group;
+    return fetch('/api/'+path,{...options,headers});
+  }
   const headers={...options.headers};
   if (deviceSession) headers.Authorization='Bearer '+deviceSession;
   return fetch(deviceOrigin+'/api/g2/'+path,{...options,headers,credentials:'omit'});
@@ -42,6 +46,83 @@ function item(tag,text){const node=document.createElement(tag);node.textContent=
 function glassContent(row){
   return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet';
 }
+let micSession=null;
+function browserControls(data,row){
+  const mic=el('mic'), help=el('voice-help');
+  mic.hidden=!data.live;
+  if(mic.hidden)return;
+  const active=!!buttons[row?.status];
+  const supported=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!active || !supported || !data.voiceEnabled || busy);
+  if(!micSession) {
+    mic.textContent='🎙 Use microphone';
+    help.textContent=!active?'Select an open or in-progress request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':'Say “Minta konfirmasi” when the work is complete.';
+  }
+  el('web-groups').hidden=!data.adminId;
+  if(!data.adminId)return;
+  const key='closedloop-groups-'+data.adminId;
+  let groups=[data.group];
+  try{
+    const known=JSON.parse(localStorage.getItem(key)||'[]');
+    groups=[...new Set([data.group,...known.filter(g=>typeof g==='string' && /^-\d+$/.test(g))])];
+    localStorage.setItem(key,JSON.stringify(groups));
+  }catch{}
+  const picker=el('group-picker');
+  picker.replaceChildren(...groups.map(g=>new Option('Group '+g,g)));picker.value=data.group;
+  picker.disabled=!!micSession || busy || groups.length<2;
+}
+el('group-picker').onchange=async e=>{
+  try{
+    const res=await api('switch',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({group:e.target.value})});
+    if(!res.ok)throw Error('Could not switch groups. Open /inbox in that group.');
+    location.reload();
+  }catch(err){el('error').textContent=err.message;if(snapshot)paint();}
+};
+function sameTicket(s){
+  return !document.hidden && snapshot?.group===s.group && current()?.id===s.id && current()?.status===s.status;
+}
+el('mic').onclick=async()=>{
+  if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
+  const row=current();
+  if(!row || !buttons[row.status] || !snapshot?.voiceEnabled || busy)return;
+  const session={group:snapshot.group,id:row.id,status:row.status};
+  micSession=session;paint();
+  const help=el('voice-help');
+  help.textContent='Allow microphone access to speak.';
+  let stream,timer;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(!sameTicket(session))throw Error('Ticket changed. Please try again.');
+    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+    if(!type)throw Error('Unsupported microphone format.');
+    const recorder=new MediaRecorder(stream,{mimeType:type});
+    session.recorder=recorder;
+    const chunks=[];
+    const audio=await new Promise((resolve,reject)=>{
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      recorder.onerror=()=>reject(Error('Recording failed.'));
+      recorder.onstop=()=>resolve(new Blob(chunks));
+      recorder.start();el('mic').textContent='Stop and send';el('mic').disabled=false;
+      help.textContent='Listening… Speak, then tap Stop and send.';
+      timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},8000);
+    });
+    stream.getTracks().forEach(t=>t.stop());
+    if(!sameTicket(session) || session.cancelled)throw Error('Recording cancelled.');
+    if(!audio.size || audio.size>520000)throw Error('Try a shorter command.');
+    help.textContent='Checking command…';el('mic').disabled=true;
+    const bytes=new Uint8Array(await audio.arrayBuffer());
+    let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
+    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
+    if(!res.ok)throw Error('Could not process voice command. Try again.');
+    const {action}=await res.json();
+    if(!sameTicket(session) || session.cancelled || busy || action!==buttons[session.status][0])throw Error('No matching command for this ticket.');
+    await send(session.id+'/'+action);
+  }catch(err){el('error').textContent=err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
+  finally{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());micSession=null;if(snapshot)paint();}
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && micSession){micSession.cancelled=true;if(micSession.recorder?.state==='recording')micSession.recorder.stop();}
+});
 function paint(){
   const row=current(), data=snapshot;
   if(preview){
@@ -51,6 +132,7 @@ function paint(){
     el('prev-card').disabled=index<=0;
     el('next-card').disabled=index>=data.queue.length-1;
   }
+  if(!deviceApp)browserControls(data,row);
   if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold the touchpad to speak: “Saya tangani” or “Minta konfirmasi”.':'Voice unavailable. Use tap controls.';
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
@@ -202,7 +284,7 @@ async function connect(){
     }
   });
 }
-async function poll(){try{await refresh();}catch{el('error').textContent='Server is offline.';}setTimeout(poll,snapshot?.live ? 10000 : 5000);}
+async function poll(){const warning='Could not refresh the inbox. Retrying…';try{await refresh();if(el('error').textContent===warning)el('error').textContent='';}catch{el('error').textContent=warning;}setTimeout(poll,snapshot?.live ? 10000 : 5000);}
 async function start(){
   const token=new URLSearchParams(location.hash.slice(1)).get('login');
   if(token && !deviceApp){

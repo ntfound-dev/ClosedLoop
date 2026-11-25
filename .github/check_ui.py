@@ -30,7 +30,7 @@ def check():
                 row["status"] = status
                 page.unroute("**/api/state")
                 page.route("**/api/state", lambda route: route.fulfill(json={
-                    "live": True, "moderator": "Alex", "queue": [row],
+                    "live": True, "moderator": "Alex", "adminId":"7", "group":"-101", "voiceEnabled":True, "queue": [row],
                     "health": {"receive":"Webhook","send":"Ready"}
                 }))
                 page.reload()
@@ -38,10 +38,13 @@ def check():
                 expect(page.locator("#history")).to_be_hidden()
                 expect(page.locator("#tickets")).to_be_hidden()
                 expect(page.locator("#confirm")).to_be_hidden()
+                expect(page.locator("#mic")).to_be_visible()
                 if action:
+                    expect(page.locator("#mic")).to_be_enabled()
                     expect(page.locator("#act")).to_have_text(action)
                     expect(page.locator("#act")).to_be_visible()
                 else:
+                    expect(page.locator("#mic")).to_be_disabled()
                     expect(page.locator("#act")).to_be_hidden()
                 if status == "done":
                     expect(page.locator("#state")).to_contain_text("Resolved")
@@ -49,6 +52,8 @@ def check():
             page.get_by_role("link", name="Open G2 preview").click()
             expect(page.locator("#glass-preview")).to_contain_text("Registration link")
             expect(page.locator("#glass-preview")).to_contain_text("Resolved")
+            expect(page.locator("#mic")).to_be_visible()
+            expect(page.locator("#mic")).to_be_disabled()
             expect(page.locator("#act")).to_be_hidden()
             page.get_by_role("link", name="Back to inbox").click()
             expect(page.locator("#ticket-detail")).to_be_visible()

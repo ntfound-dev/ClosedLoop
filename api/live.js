@@ -51,14 +51,33 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
     const identity=device ? sessionIdentity('g2-session',/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]) : sessionIdentity('session',session);
     const admin=identity && await groupAdmin(identity,telegramCall);
     if (!admin) return json(401,{error:'Moderator sign-in required.'});
+    if (!device && req.method==='POST' && req.headers['x-group'] && req.headers['x-group']!==identity.chat)
+      return json(409,{error:'Active group changed. Reload this page.'});
+    if (!device && path==='/api/switch' && req.method==='POST') {
+      const target={chat:req.body?.group,user:identity.user};
+      if (typeof target.chat!=='string' || !/^-[1-9]\d{0,15}$/.test(target.chat) || !await groupAdmin(target,telegramCall))
+        return json(403,{error:'Current admin access is required in that group.'});
+      const expiry=Number(session.split('.').length===4?session.split('.')[2]:session.split('.')[0]);
+      const remaining=expiry-Date.now();
+      if (!(remaining>0)) return json(401,{error:'Sign in again.'});
+      res.setHeader('Set-Cookie','__Host-closedloop='+ticketToken('session',remaining,target)+'; Max-Age='+Math.floor(remaining/1000)+'; Path=/; HttpOnly; Secure; SameSite=Strict');
+      return json(200,{ok:true});
+    }
     if (path==='/api/state' && req.method==='GET') {
       const state=await archive(identity.chat,({db})=>({
         queue:db.prepare('SELECT id,name,body,link,status,owner,created,taken,finished,confirmed,claimant_name FROM tasks LEFT JOIN ticket_cards ON ticket_cards.task=tasks.id ORDER BY id DESC').all(),
         pending:db.prepare('SELECT count(*) AS n FROM outbox').get().n
       }));
       if (state.pending) await deliver(identity.chat);
-      return json(200,{live:true,voiceEnabled:!!process.env.GROQ_API_KEY,moderator:admin.first_name,group:identity.chat,queue:state.queue,
+      return json(200,{live:true,voiceEnabled:!!process.env.GROQ_API_KEY,moderator:admin.first_name,adminId:identity.user,group:identity.chat,queue:state.queue,
         health:{receive:'Webhook',send:state.pending?'Processing':'Ready'}});
+    }
+    if (!device && path==='/api/voice' && req.method==='POST') {
+      const {audio,format}=req.body || {};
+      if (!['webm','m4a','ogg'].includes(format) || typeof audio!=='string' || !audio.length || audio.length>700000)
+        return json(400,{error:'Invalid microphone recording.'});
+      const action=commandFor(await transcribe(Buffer.from(audio,'base64'),'command.'+format));
+      return json(200,{action});
     }
     if (device && path==='/api/voice' && req.method==='POST') {
       const encoded=req.body?.pcm;
