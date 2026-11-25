@@ -78,6 +78,28 @@ def check():
             page.get_by_role("button", name="Stop and send").click(delay=300)
             expect(result).to_contain_text("Heard “status tiket berikutnya sebelumnya”")
             expect(page.locator("#error")).to_be_empty()
+            if width == 1440:
+                row["status"] = "open"
+                row["claimant_name"] = "Alex"
+                def moderator_action(route):
+                    transition = {"take": ("open", "taken"), "finish": ("taken", "waiting")}
+                    action = route.request.url.rsplit("/", 1)[-1]
+                    before, after = transition[action]
+                    assert route.request.method == "POST"
+                    assert route.request.headers["x-group"] == "-101"
+                    assert row["status"] == before
+                    row["status"] = after
+                    route.fulfill(json={"ok": True})
+                page.route("**/api/1/take", moderator_action)
+                page.route("**/api/1/finish", moderator_action)
+                page.reload()
+                page.get_by_role("button", name="I’ll handle this", exact=True).click()
+                page.get_by_role("button", name="Ask for confirmation", exact=True).click()
+                expect(page.locator("#state")).to_contain_text("Waiting for the requester")
+                expect(page.locator("#confirm")).to_be_hidden()
+                # Simulate the backend state after the requester confirms in Telegram.
+                row["status"] = "done"
+                expect(page.locator("#state")).to_contain_text("Resolved", timeout=20000)
             assert not errors, errors
             page.close()
         context = browser.new_context()
