@@ -11,7 +11,10 @@ export function commandFor(text) {
     previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previos','previous card','previous ticket','show previous ticket','show the previous ticket','go back'],
     status:['status','status tiket','status ticket','cek status tiket','apa status tiket ini','ticket status','check status','check ticket status','check the ticket status','whats the ticket status','what is the ticket status','what is the status of this ticket']
   };
-  return Object.keys(commands).find(action=>commands[action].includes(single)) ?? null;
+  const exact=Object.keys(commands).find(action=>commands[action].includes(single));
+  if(exact)return exact;
+  const compact=single.replaceAll(' ','');
+  return navigationIntents.find(action=>commands[action].some(example=>example.replaceAll(' ','')===compact)) ?? null;
 }
 
 export function wavFromPCM(pcm) {

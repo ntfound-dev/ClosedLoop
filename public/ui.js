@@ -107,7 +107,8 @@ el('mic').onclick=async()=>{
   result.removeAttribute('data-kind');
   micSession=session;paint();
   const help=el('voice-help');
-  help.textContent='Allow microphone access to speak.';
+  el('mic-label').textContent='Opening microphone…';
+  help.textContent='Wait for “Listening” before speaking.';
   let stream,timer;
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -237,7 +238,7 @@ async function runVoiceCommand(row,action,heard){
     return current()?.id===row.id?(action==='next'?'Already at the newest ticket.':'Already at the oldest ticket.'):'Showing ticket #'+current().id+'.';
   }
   if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
-  if(buttons[row.status]?.[0]!==action)throw Error('Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status” or “Status tiket”.');
+  if(buttons[row.status]?.[0]!==action)throw Error('Heard “'+(heard || action)+'”. Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status”.');
   await send(row.id+'/'+action,true);
   return current()?.id===row.id?'Ticket #'+row.id+' · '+names[current().status]:'';
 }

@@ -49,3 +49,11 @@ test('English voice controls accept button labels and common spoken alternatives
     ["Don't mark complete",null], ['next ticket previous ticket',null]
   ])assert.equal(commandFor(text),action,text);
 });
+
+test('joined words in short recordings match a single read-only command',async()=>{
+  for(const [heard,expected] of [['Statustiket.','status'],['Nextticket','next'],['Previouscard.','previous'],['Status tiket berikutnya',null],['markcomplete',null]]){
+    assert.equal(commandFor(heard),expected,heard);
+  }
+  const result=await recognizeCommand(Buffer.alloc(0),'clip.webm',async()=>'Statustiket.',async()=>{throw Error('Unexpected fallback');});
+  assert.deepEqual(result,{action:'status',heard:'Statustiket.'});
+});
