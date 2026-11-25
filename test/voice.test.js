@@ -29,15 +29,17 @@ test('admin tags a voice note once and the speaker owns the request',async()=>{
   }finally{s.db.close();}
 });
 
-test('voice audit covers common phrases, unrelated speech and safe Indonesian retry',async()=>{
+test('voice audit covers common phrases, unrelated speech and navigation intent fallback',async()=>{
   for(const [text,expected] of [
     ['Tolong cek status tiket.','status'],['Status ticket?','status'],['Tiket berikutnya!','next'],
     ['sebelum-nya','previous'],['Saya yang tangani','take'],['Minta konfirmasi tiket','finish'],
     ['status tiket berikutnya sebelumnya',null],['jangan ambil tiket',null],['',null]
   ])assert.equal(commandFor(text),expected,text);
-  const retry=phrase=>recognizeCommand(Buffer.alloc(0),'sample.wav',async(a,f,lang)=>lang?phrase:'unrelated');
-  assert.equal((await retry('berikutnya')).action,'next');
-  assert.equal((await retry('saya tangani')).action,null);
+  const infer=async intent=>recognizeCommand(Buffer.alloc(0),'sample.wav',async()=>'could you bring up the older one',async()=>intent);
+  assert.equal((await infer('previous')).action,'previous');
+  assert.equal((await infer('finish')).action,null);
+  assert.equal(commandFor('Next ticket, next ticket.'),'next');
+  assert.equal(commandFor('sebelumnya sebelumnya'),'previous');
 });
 
 test('English voice controls accept button labels and common spoken alternatives',()=>{

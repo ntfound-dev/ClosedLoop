@@ -61,7 +61,7 @@ function browserControls(data,row){
   mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!row || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
     el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
-    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “I’ll handle this” or “Saya tangani”.':row.status==='taken'?'Say “Mark complete” or “Minta konfirmasi”.':'Say one command at a time. English: “Ticket status”, “Next ticket”, “Previous ticket”. Indonesia: “Status tiket”, “Berikutnya”, “Sebelumnya”.';
+    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “I’ll handle this” or “Saya tangani”.':row.status==='taken'?'Say “Mark complete” or “Minta konfirmasi”.':'Try “Next ticket” or “Status tiket”.';
   }
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
@@ -207,11 +207,12 @@ async function refresh(){
   el('main').hidden=false; el('signin').hidden=true;
   const previous=snapshot;
   snapshot=await res.json();
+  snapshot.queue.sort((a,b)=>a.id-b.id);
   if (current()?.status==='done' && previous) {
     const next=snapshot.queue.find(r=>r.status==='open' && !previous.queue.some(old=>old.id===r.id));
-    if(next)selected=next.id;
+    if(next && !micSession && !recording && !processingVoice)selected=next.id;
   }
-  if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue[0]?.id;
+  if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue.at(-1)?.id;
   paint();
 }
 async function send(path,voice=false){
@@ -227,7 +228,7 @@ async function runVoiceCommand(row,action,heard){
   if(action==='status')return 'Ticket #'+row.id+' · '+names[row.status];
   if(action==='next' || action==='previous'){
     stepCard(action==='next'?1:-1);
-    return current()?.id===row.id?'No more tickets in this direction.':'Showing ticket #'+current().id+'.';
+    return current()?.id===row.id?(action==='next'?'Already at the newest ticket.':'Already at the oldest ticket.'):'Showing ticket #'+current().id+'.';
   }
   if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
   if(buttons[row.status]?.[0]!==action)throw Error('Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status” or “Status tiket”.');

@@ -126,3 +126,20 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 .welcome-return p { margin: 4px 0 0; }
 .welcome-return code { color: #21544c; font-size: .94em; overflow-wrap: anywhere; }
 .welcome-body #login-error:not(:empty) { margin-top: 12px; color: #8c352e; }
+
+@media (max-width: 720px) {
+  #main {font-size:14px;line-height:1.45}
+  #main .heading {gap:10px;margin-block:16px 12px}
+  #main #page-title {font-size:20px;letter-spacing:-.035em;line-height:1.18}
+  #view-switch, #main summary {font-size:13px}
+  #main .panel {padding:14px}
+  #main #body,#glass-message {font-size:17px;line-height:1.35}
+  #state,#history {font-size:13px}
+  #glass-preview {min-height:7.2rem;padding:14px;gap:.65rem}
+  #glass-next,#glass-sender,#glass-status {font-size:12px}
+  #main .voice-controls {display:grid;justify-items:start;gap:5px;margin-top:8px;padding:12px}
+  #main .voice-controls:has(#mic[hidden]):has(#voice-help:empty) {display:none}
+  #voice-help,#voice-result:not(:empty) {margin:0;font-size:12.5px;line-height:1.45}
+  #mic,#preview-nav button {min-height:44px;font-size:13px}
+  #preview-nav {padding:3px 0}
+}
