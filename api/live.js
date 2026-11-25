@@ -1,3 +1,4 @@
+import {commandFor,wavFromPCM,transcribe} from '../live/voice.js';
 import {archive} from '../live/archive.js';
 import {deliver} from '../live/delivery.js';
 import {cfg,origin,equal,sign,telegramCall,ticketToken,sessionIdentity} from '../live/config.js';
@@ -56,8 +57,16 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
         pending:db.prepare('SELECT count(*) AS n FROM outbox').get().n
       }));
       if (state.pending) await deliver(identity.chat);
-      return json(200,{live:true,moderator:admin.first_name,group:identity.chat,queue:state.queue,
+      return json(200,{live:true,voiceEnabled:!!process.env.GROQ_API_KEY,moderator:admin.first_name,group:identity.chat,queue:state.queue,
         health:{receive:'Webhook',send:state.pending?'Processing':'Ready'}});
+    }
+    if (device && path==='/api/voice' && req.method==='POST') {
+      const encoded=req.body?.pcm;
+      if (typeof encoded!=='string' || encoded.length>341336) return json(400,{error:'Invalid recording.'});
+      const wav=wavFromPCM(Buffer.from(encoded,'base64'));
+      if (!wav) return json(400,{error:'Hold to speak for up to eight seconds.'});
+      const action=commandFor(await transcribe(wav,'command.wav'));
+      return json(200,{action});
     }
     const action=/^\/api\/(\d+)\/(take|finish)$/.exec(path);
     if (!action || req.method!=='POST') return json(404,{error:'Action unavailable'});

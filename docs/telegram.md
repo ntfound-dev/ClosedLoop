@@ -19,3 +19,7 @@ Each group has its own tickets. Multiple current admins can handle them. To open
 Send `/credits@ClosedLoopDemo_bot` in the group to view its balance. Each group starts with 50 credits. Only a newly saved request consumes one credit. Replies, retries, G2 actions and confirmations are included. Existing tickets can be completed even when the balance is zero.
 
 A current group admin can open the private invoice from the balance message and purchase 1,000 non-expiring credits for **50 Telegram Stars**. Check the group ID and price in the invoice. Telegram confirms payment before the bot adds credits. Check /credits again for the updated balance. For purchase help or a refund, privately send the bot `/paysupport` followed by the group ID, Telegram receipt reference and a description. Use `/terms` to read the package terms.
+
+## Turn a voice note into a request
+
+Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). A current group admin replies directly to that note with `/tandai@ClosedLoopDemo_bot`. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.

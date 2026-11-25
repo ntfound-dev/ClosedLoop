@@ -57,3 +57,7 @@ Run `npm test` to check the state transitions and Telegram intake rules. GitHub 
 Production processes Telegram Stars pre-checkout queries, payment receipts and refund updates through the authenticated webhook. Each group's archive stores Telegram charge IDs to deduplicate receipts. Refunds reverse the pack; any credits already spent are offset against future top-ups. Existing tickets from before metering are grandfathered. Local practice is unmetered.
 
 The account configured in MODERATOR_ID handles /paysupport. Keep a private bot conversation open on that account. Reply privately through the bot with `/payreply USER_ID response`. For an approved refund, use `/payrefund GROUP_ID TELEGRAM_CHARGE_ID` in that private chat. Verify the receipt before authorizing a refund. Retain recoverable backups of the private group archives, including payment records.
+
+## Voice transcription
+
+Set `GROQ_API_KEY` in the ClosedLoop Vercel project's Production environment and redeploy. Both voice workflows send the selected audio clip to Groq Whisper large-v3-turbo. Notify group members before tagging voice notes. ClosedLoop saves ticket text and the original Telegram message reference; audio is held in memory while processing. Long-press recording runs only when authorized, paired and viewing an actionable ticket. Plain text and tap actions work without the key. See [Groq audio documentation](https://console.groq.com/docs/speech-to-text).

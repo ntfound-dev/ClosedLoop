@@ -1,3 +1,4 @@
+import {readVoiceNote} from './voice.js';
 import {cfg,origin,ticketToken} from './config.js';
 import {paymentUpdate,creditLink} from './billing.js';
 import {incoming} from '../telegram.js';
@@ -26,7 +27,7 @@ export function adminMove(store,id,action,user,name) {
   return !!owner && store.move(id,'finish',owner);
 }
 
-export async function webhook(update,{archive,deliver,telegramCall:call}) {
+export async function webhook(update,{archive,deliver,telegramCall:call,readNote=readVoiceNote}) {
   if (await paymentUpdate(update,{archive,telegramCall:call},groupAdmin)) return;
   const msg=update?.message, cb=update?.callback_query;
   const room=msg?.chat || cb?.message?.chat;
@@ -84,7 +85,27 @@ export async function webhook(update,{archive,deliver,telegramCall:call}) {
     return;
   }
   if (verb==='tandai' && !await groupAdmin({chat,user},call)) return;
-  const result=await archive(chat,s=>incoming(s,msg,{chat,bot:cfg.bot,modId:user,metered:true}));
+  let request=msg;
+  const original=msg.reply_to_message;
+  if (verb==='tandai' && original?.voice) {
+    if (!original.from || original.from.is_bot || original.sender_chat) return;
+    const prior=await archive(chat,s=>({exists:!!s.db.prepare('SELECT id FROM tasks WHERE source=?').get(original.message_id),balance:s.balance()}));
+    if (prior.exists) return deliver(chat);
+    if (prior.balance<=0) {
+      await call('sendMessage',{chat_id:chat,text:'No request credits left. Use /credits to top up.'});
+      return;
+    }
+    let transcript;
+    if (original.voice.duration<=60 && !(original.voice.file_size>2_000_000)) {
+      try { transcript=await readNote(original.voice,call); } catch { /* let an admin retry the tag */ }
+    }
+    if (!transcript) {
+      await call('sendMessage',{chat_id:chat,reply_parameters:{message_id:msg.message_id},text:'Could not transcribe this note. Use a clear voice note under 60 seconds, check transcription setup and retry, or send a text request. No credit used.'});
+      return;
+    }
+    request={...msg,reply_to_message:{...original,text:transcript}};
+  }
+  const result=await archive(chat,s=>incoming(s,request,{chat,bot:cfg.bot,modId:user,metered:true}));
   if (result==='empty') {
     await call('sendMessage',{chat_id:chat,text:'Group credits are used up. An admin can top up, then resend this request. Existing requests stay available.',reply_markup:creditLink(chat)});
     return;

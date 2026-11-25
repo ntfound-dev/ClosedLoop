@@ -35,6 +35,7 @@ function api(path,options={}) {
 }
 const names={open:'Unassigned',taken:'Help is on the way',waiting:'Awaiting confirmation',done:'Resolved'};
 const buttons={open:['take','I’ll handle this'],taken:['finish','Ask for confirmation']};
+let voiceHint='', recording=null, processingVoice=false, suppressTapUntil=0;
 let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
 function current(){return snapshot?.queue.find(row=>row.id===selected);}
 function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
@@ -50,6 +51,7 @@ function paint(){
     el('prev-card').disabled=index<=0;
     el('next-card').disabled=index>=data.queue.length-1;
   }
+  if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold the touchpad to speak: “Saya tangani” or “Minta konfirmasi”.':'Voice unavailable. Use tap controls.';
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
   el('add-group').hidden=!data.live;
@@ -120,12 +122,50 @@ el('change-group').onclick=()=>{
 el('sample').onclick=()=>send('sample');
 async function updateGlass(){
   if(!bridge || updating)return;
-  const row=current(), content=glassContent(row);
+  const row=current(), content=voiceHint || glassContent(row);
   if(content===lastGlass)return;
   updating=true;
   try {if(!await bridge.textContainerUpgrade({containerID:1,containerName:'request',content}))throw Error();
     lastGlass=content;glassId=row?.id;glassStatus=row?.status;
   }catch{el('device').textContent='G2 update failed';}finally{updating=false;}
+}
+function hint(text){
+  voiceHint=text;updateGlass();
+}
+function startVoice(){
+  const row=current();
+  if(!deviceApp || !row || !buttons[row.status] || !snapshot.voiceEnabled || busy || recording || processingVoice || updating || glassId!==row.id || glassStatus!==row.status)return;
+  const capture={id:row.id,status:row.status,session:deviceSession,chunks:[],size:0};
+  recording=capture;
+  hint('Listening… Release to send');
+  capture.open=bridge.audioControl(true).catch(()=>false);
+  capture.timer=setTimeout(()=>stopVoice(capture),8000);
+  capture.open.then(ok=>{if(!ok && recording===capture)stopVoice(capture);});
+}
+async function stopVoice(capture){
+  if(recording!==capture)return;
+  recording=null;processingVoice=true;clearTimeout(capture.timer);
+  let notice='';
+  try {
+    const opened=await capture.open;
+    await bridge.audioControl(false);
+    if(capture.cancelled)return;
+    if(!opened || capture.size<6400)throw Error('No audio. Hold and speak again.');
+    hint('Checking command…');
+    let binary='';
+    for(const chunk of capture.chunks)for(const byte of chunk)binary+=String.fromCharCode(byte);
+    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({pcm:btoa(binary)})});
+    if(!res.ok)throw Error('Voice service unavailable');
+    const {action}=await res.json();
+    const row=current();
+    if(!row || row.id!==capture.id || row.status!==capture.status || deviceSession!==capture.session || busy)throw Error('Ticket changed. Try again.');
+    if(!action || buttons[row.status]?.[0]!==action)throw Error('Command did not match this ticket');
+    await send(row.id+'/'+action);
+  }catch(e){notice=e.message;}
+  finally{
+    processingVoice=false;suppressTapUntil=Date.now()+450;hint(notice);
+    if(notice)setTimeout(()=>{if(voiceHint===notice)hint('');},1800);
+  }
 }
 async function connect(){
   const {waitForEvenAppBridge,OsEventTypeList:E}=await import('./vendor/even.js');
@@ -135,8 +175,26 @@ async function connect(){
   bridge=b;el('device').textContent='G2 connected';updateGlass();
   let lastTap=0;
   b.onEvenHubEvent(event=>{
+    if(event.audioEvent){
+      const chunk=event.audioEvent.audioPcm;
+      if(recording && chunk?.length && recording.size+chunk.length<=256000){
+        recording.chunks.push(Uint8Array.from(chunk)); recording.size+=chunk.length;
+      }
+      return;
+    }
     const input=event.textEvent || event.sysEvent;if(!input || !snapshot)return;
     const type=input.eventType ?? E.CLICK_EVENT;
+    if(type===E.FOREGROUND_EXIT_EVENT || type===E.SYSTEM_EXIT_EVENT){
+      if(recording){recording.cancelled=true;stopVoice(recording);}
+      return;
+    }
+    if(type===E.LONG_PRESS_EVENT){
+      startVoice();return;
+    }
+    if(type===E.LONG_PRESS_RELEASE_EVENT){
+      if(recording) stopVoice(recording);return;
+    }
+    if(recording || processingVoice || Date.now()<suppressTapUntil)return;
     if(type===E.SCROLL_BOTTOM_EVENT || type===E.SCROLL_TOP_EVENT){
       stepCard(type===E.SCROLL_BOTTOM_EVENT?1:-1);
     }else if(type===E.CLICK_EVENT && Date.now()-lastTap>800 && !updating && glassId===selected && glassStatus===current()?.status){

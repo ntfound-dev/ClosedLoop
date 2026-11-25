@@ -12,3 +12,5 @@
 [Passing browser and simulator checks](https://github.com/ntfound-dev/ClosedLoop/actions/runs/45535702439)
 
 The simulator check uses a local practice ticket. The Telegram delivery test uses two simulated identities. A recorded live run with two people and the production-connected simulator remains pending.
+
+Voice tests exercise command matching, WAV framing and tagged-note ticket ownership using a test transcript. A live microphone, transcription-provider and Telegram voice-note run remains pending.

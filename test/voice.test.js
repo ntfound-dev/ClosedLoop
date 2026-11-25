@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {commandFor,wavFromPCM} from '../live/voice.js';
+import {webhook} from '../live/groups.js';
+import {openStore} from '../store.js';
+
+test('speech actions use exact phrases and cannot resolve a request',()=>{
+  assert.equal(commandFor('Saya tangani.'),'take');
+  assert.equal(commandFor('Ask for confirmation!'),'finish');
+  assert.equal(commandFor('Please do not claim request'),null);
+  assert.equal(commandFor('confirm resolution'),null);
+  const wav=wavFromPCM(Buffer.alloc(32000));
+  assert.equal(wav.readUInt32LE(24),16000);
+  assert.equal(wav.readUInt32LE(40),32000);
+  assert.equal(wavFromPCM(Buffer.alloc(5)),null);
+});
+test('admin tags a voice note once and the speaker owns the request',async()=>{
+  const s=openStore(':memory:');let transcripts=0;
+  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tandai',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
+  const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async()=>{transcripts++;return 'Desk B needs help';}};
+  try {
+    await webhook({message:{...msg,from:{id:3}}},io);
+    await webhook({message:msg},io);await webhook({message:msg},io);
+    const row=s.db.prepare('SELECT * FROM tasks').get();
+    assert.equal(row.body,'Desk B needs help');assert.equal(row.requester,'8');assert.equal(s.balance(),49);assert.equal(transcripts,1);
+  }finally{s.db.close();}
+});

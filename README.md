@@ -14,6 +14,8 @@ Use two accounts to experience both roles. Each group has its own inbox. [Group 
 
 Group admins can use `/credits` to check the shared balance. Each group starts with 50 requests and can add 1,000 for 50 Telegram Stars. [Group credit guide](docs/telegram.md#shared-group-credits)
 
+A group admin can [tag a Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request) or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
+
 ## Verification
 
 A production Telegram request reached **Resolved** and appeared in the web inbox. CI exercises the touchpad in the Even Hub simulator. A complete run on physical glasses is still pending. [Verification record](docs/verification.md) · [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)

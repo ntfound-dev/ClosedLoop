@@ -13,6 +13,10 @@
       "whitelist": [
         "https://closedloop-two.vercel.app"
       ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Capture a short voice command while the moderator holds the touchpad."
     }
   ],
   "supported_languages": [
