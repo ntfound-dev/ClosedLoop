@@ -4,6 +4,9 @@ export function commandFor(text) {
   const phrase=text.toLowerCase().replace(/[.,!?]/g,'').trim().replace(/\s+/g,' ');
   if (['saya tangani','ambil tiket','claim request','take request'].includes(phrase)) return 'take';
   if (['minta konfirmasi','ask for confirmation'].includes(phrase)) return 'finish';
+  if (['berikutnya','next card'].includes(phrase)) return 'next';
+  if (['sebelumnya','previous card'].includes(phrase)) return 'previous';
+  if (['status tiket','ticket status'].includes(phrase)) return 'status';
   return null;
 }
 

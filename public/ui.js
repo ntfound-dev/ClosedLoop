@@ -51,12 +51,11 @@ function browserControls(data,row){
   const mic=el('mic'), help=el('voice-help');
   mic.hidden=!data.live;
   if(mic.hidden)return;
-  const active=!!buttons[row?.status];
   const supported=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-  mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!active || !supported || !data.voiceEnabled || busy);
+  mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!row || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
     el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
-    help.textContent=!active?'Select an open or in-progress request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':'Say “Minta konfirmasi” when the work is complete.';
+    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':row.status==='taken'?'Say “Minta konfirmasi” when the work is complete.':'Say “Status tiket”, “Berikutnya” or “Sebelumnya”.';
   }
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
@@ -95,7 +94,7 @@ function sameTicket(s){
 el('mic').onclick=async()=>{
   if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
   const row=current();
-  if(!row || !buttons[row.status] || !snapshot?.voiceEnabled || busy)return;
+  if(!row || !snapshot?.voiceEnabled || busy)return;
   const session={group:snapshot.group,id:row.id,status:row.status};
   micSession=session;paint();
   const help=el('voice-help');
@@ -126,9 +125,11 @@ el('mic').onclick=async()=>{
     const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
     if(!res.ok)throw Error('Could not process voice command. Try again.');
     const {action}=await res.json();
-    if(!sameTicket(session) || session.cancelled || busy || action!==buttons[session.status][0])throw Error('No matching command for this ticket.');
-    await send(session.id+'/'+action);
-  }catch(err){el('error').textContent=err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
+    if(!sameTicket(session) || session.cancelled || busy)throw Error('Ticket changed. Please try again.');
+    el('error').textContent='';
+    const notice=await runVoiceCommand(row,action);
+    if(notice)el('error').textContent=notice;
+  }catch(err){el('error').textContent=err.name==='NotFoundError'?'No microphone found. Use the ticket controls or open the inbox on your phone.':err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
   finally{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());micSession=null;if(snapshot)paint();}
 };
 document.addEventListener('visibilitychange',()=>{
@@ -209,6 +210,16 @@ async function send(path){
   }catch(e){el('error').textContent=e.message;}
   finally{busy=false;await refresh().catch(e=>el('error').textContent=e.message);}
 }
+async function runVoiceCommand(row,action){
+  if(action==='status')return 'Ticket #'+row.id+' · '+names[row.status];
+  if(action==='next' || action==='previous'){
+    stepCard(action==='next'?1:-1);
+    return current()?.id===row.id?'No more tickets in this direction.':'';
+  }
+  if(!action || buttons[row.status]?.[0]!==action)throw Error('No matching command for this ticket.');
+  await send(row.id+'/'+action);
+  return '';
+}
 function stepCard(direction){
   const rows=snapshot.queue, index=rows.findIndex(r=>r.id===selected);
   selected=rows[Math.max(0,Math.min(rows.length-1,index+direction))]?.id;paint();
@@ -236,7 +247,7 @@ function hint(text){
 }
 function startVoice(){
   const row=current();
-  if(!deviceApp || !row || !buttons[row.status] || !snapshot.voiceEnabled || busy || recording || processingVoice || updating || glassId!==row.id || glassStatus!==row.status)return;
+  if(!deviceApp || !row || !snapshot.voiceEnabled || busy || recording || processingVoice || updating || glassId!==row.id || glassStatus!==row.status)return;
   const capture={id:row.id,status:row.status,session:deviceSession,chunks:[],size:0};
   recording=capture;
   hint('Listening… Release to send');
@@ -261,8 +272,7 @@ async function stopVoice(capture){
     const {action}=await res.json();
     const row=current();
     if(!row || row.id!==capture.id || row.status!==capture.status || deviceSession!==capture.session || busy)throw Error('Ticket changed. Try again.');
-    if(!action || buttons[row.status]?.[0]!==action)throw Error('Command did not match this ticket');
-    await send(row.id+'/'+action);
+    notice=await runVoiceCommand(row,action);
   }catch(e){notice=e.message;}
   finally{
     processingVoice=false;suppressTapUntil=Date.now()+450;hint(notice);

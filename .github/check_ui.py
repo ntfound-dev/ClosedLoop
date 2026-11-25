@@ -46,7 +46,7 @@ def check():
                     expect(page.locator("#act")).to_have_text(action)
                     expect(page.locator("#act")).to_be_visible()
                 else:
-                    expect(page.locator("#mic")).to_be_disabled()
+                    expect(page.locator("#mic")).to_be_enabled()
                     expect(page.locator("#act")).to_be_hidden()
                 if status == "done":
                     expect(page.locator("#state")).to_contain_text("Resolved")
@@ -55,7 +55,7 @@ def check():
             expect(page.locator("#glass-preview")).to_contain_text("Registration link")
             expect(page.locator("#glass-preview")).to_contain_text("Resolved")
             expect(page.locator("#mic")).to_be_visible()
-            expect(page.locator("#mic")).to_be_disabled()
+            expect(page.locator("#mic")).to_be_enabled()
             expect(page.locator("#act")).to_be_hidden()
             page.get_by_role("link", name="Back to inbox").click()
             expect(page.locator("#ticket-detail")).to_be_visible()

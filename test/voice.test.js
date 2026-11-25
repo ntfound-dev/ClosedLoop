@@ -9,6 +9,9 @@ test('speech actions use exact phrases and cannot resolve a request',()=>{
   assert.equal(commandFor('Ask for confirmation!'),'finish');
   assert.equal(commandFor('Please do not claim request'),null);
   assert.equal(commandFor('confirm resolution'),null);
+  assert.equal(commandFor('Berikutnya'),'next');
+  assert.equal(commandFor('Sebelumnya'),'previous');
+  assert.equal(commandFor('Status tiket?'),'status');
   const wav=wavFromPCM(Buffer.alloc(32000));
   assert.equal(wav.readUInt32LE(24),16000);
   assert.equal(wav.readUInt32LE(40),32000);
