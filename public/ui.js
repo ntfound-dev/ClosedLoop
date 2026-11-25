@@ -61,7 +61,7 @@ function browserControls(data,row){
   mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!row || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
     el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
-    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':row.status==='taken'?'Say “Minta konfirmasi” when the work is complete.':'Say one command at a time: “Status tiket”, “Berikutnya” or “Sebelumnya”.';
+    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “I’ll handle this” or “Saya tangani”.':row.status==='taken'?'Say “Mark complete” or “Minta konfirmasi”.':'Say one command at a time. English: “Ticket status”, “Next ticket”, “Previous ticket”. Indonesia: “Status tiket”, “Berikutnya”, “Sebelumnya”.';
   }
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
@@ -167,7 +167,7 @@ function paint(){
     el('next-card').disabled=index>=data.queue.length-1;
   }
   if(!deviceApp)browserControls(data,row);
-  if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold the touchpad to speak: “Saya tangani” or “Minta konfirmasi”.':'Voice unavailable. Use tap controls.';
+  if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold to speak in English or Indonesian. Say “Ticket status” or “Status tiket”.':'Voice unavailable. Use tap controls.';
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
   el('add-group').hidden=!data.live;
@@ -230,7 +230,7 @@ async function runVoiceCommand(row,action,heard){
     return current()?.id===row.id?'No more tickets in this direction.':'Showing ticket #'+current().id+'.';
   }
   if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
-  if(buttons[row.status]?.[0]!==action)throw Error('Ticket #'+row.id+' is '+names[row.status]+'. Try “Status tiket”.');
+  if(buttons[row.status]?.[0]!==action)throw Error('Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status” or “Status tiket”.');
   await send(row.id+'/'+action,true);
   return current()?.id===row.id?'Ticket #'+row.id+' · '+names[current().status]:'';
 }

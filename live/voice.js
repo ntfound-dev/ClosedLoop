@@ -1,14 +1,14 @@
 import {cfg} from './config.js';
 
 export function commandFor(text) {
-  const phrase=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+  const phrase=text.normalize('NFKC').toLowerCase().replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
     .replace(/^(?:tolong|please) /,'').replace(/ (?:dong|please)$/,'');
   const commands={
-    take:['saya tangani','saya yang tangani','ambil tiket','claim request','take request'],
-    finish:['minta konfirmasi','minta konfirmasi tiket','ask for confirmation'],
-    next:['berikutnya','berikut nya','selanjutnya','lanjut','tiket berikutnya','kartu berikutnya','next','next card','next ticket'],
-    previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previous card','previous ticket'],
-    status:['status','status tiket','status ticket','cek status tiket','apa status tiket ini','ticket status']
+    take:['saya tangani','saya yang tangani','ambil tiket','claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','ill handle this','i will handle this'],
+    finish:['minta konfirmasi','minta konfirmasi tiket','ask for confirmation','request confirmation','mark complete','mark as complete','mark ticket complete','mark this ticket as complete'],
+    next:['berikutnya','berikut nya','selanjutnya','lanjut','tiket berikutnya','kartu berikutnya','next','next card','next ticket','show next ticket','show the next ticket','go to the next ticket'],
+    previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previous card','previous ticket','show previous ticket','show the previous ticket','go back'],
+    status:['status','status tiket','status ticket','cek status tiket','apa status tiket ini','ticket status','check status','check ticket status','check the ticket status','whats the ticket status','what is the ticket status','what is the status of this ticket']
   };
   return Object.keys(commands).find(action=>commands[action].includes(phrase)) ?? null;
 }

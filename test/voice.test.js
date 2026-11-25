@@ -39,3 +39,11 @@ test('voice audit covers common phrases, unrelated speech and safe Indonesian re
   assert.equal((await retry('berikutnya')).action,'next');
   assert.equal((await retry('saya tangani')).action,null);
 });
+
+test('English voice controls accept button labels and common spoken alternatives',()=>{
+  for(const [text,action] of [
+    ['What’s the ticket status?', 'status'], ['Show the next ticket.', 'next'],
+    ['Previous ticket','previous'], ['I’ll handle this','take'], ['Mark complete','finish'],
+    ["Don't mark complete",null], ['next ticket previous ticket',null]
+  ])assert.equal(commandFor(text),action,text);
+});
