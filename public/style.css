@@ -23,3 +23,46 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 #main{max-width:52rem;margin-inline:auto}#main details{padding:.85rem 0;border-top:1px solid #d5dedc}#main summary{cursor:pointer;font-weight:600}#main details[open]>summary{margin-bottom:.8rem}#activity{margin-top:.75rem}#main .actions:empty{display:none}#main .panel{margin-bottom:.8rem}#main article h2{display:block}
 
 #glass-preview{background:#071209;color:#a5ffac;border-radius:.75rem;min-height:9rem;white-space:pre-wrap;overflow-wrap:anywhere;font:500 clamp(15px,3.5vw,22px)/1.4 system-ui,sans-serif;padding:1rem;margin:0 0 1rem}
+
+/* Web inbox and paired companion controls */
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#main {max-width:49rem}
+#main .heading {margin-bottom:1.1rem;gap:.75rem}
+#view-switch {font-size:.86rem;font-weight:650;text-underline-offset:.23em}
+#main .panel {border-radius:20px;padding:clamp(16px,3vw,30px);box-shadow:0 3px 14px rgb(17 48 40 / 4%)}
+#glass-preview {display:flex;flex-direction:column;gap:1rem;min-height:10rem;margin:0;padding:clamp(18px,4vw,28px);border:1px solid #23483a;border-radius:14px;background:linear-gradient(125deg,#0d241c,#07150f 80%);color:#b8f4c6}
+.display-meta {display:flex;align-items:center;justify-content:space-between;gap:.6rem;font:500 .8rem/1.4 ui-monospace,monospace}
+#glass-sender {overflow-wrap:anywhere;color:#a4c4b0}
+#glass-status {border:1px solid #426a50;background:#153a26;border-radius:1rem;padding:.18rem .58rem;font:650 .75rem/1.4 Manrope,sans-serif}
+#glass-message {font:550 clamp(1.15rem,3.2vw,1.65rem)/1.35 Manrope,sans-serif;letter-spacing:-.025em;white-space:pre-wrap}
+#glass-next {margin-top:auto;color:#a7c4af;font-size:.8rem}
+#preview-nav {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6rem;padding:.55rem 0}
+#preview-nav button {background:transparent;color:var(--accent);padding:.45rem .6rem;font-size:.88rem}
+#prev-card {justify-self:start} #next-card {justify-self:end} #position {color:#52685e;font:550 .8rem ui-monospace,monospace}
+#preview-nav button:disabled {color:#75837d;opacity:1}
+.voice-controls {margin-top:.85rem;padding:.8rem .9rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;border:1px solid #dde7e2;border-radius:12px;background:#f5f8f6}
+.voice-controls:has(#mic[hidden]):has(#voice-help:empty),#main .actions:not(:has(button:not([hidden]))) {display:none}
+#mic {display:inline-flex;align-items:center;gap:.65rem;min-height:44px;padding:.55rem .85rem;font-size:.87rem;border-radius:9px;white-space:nowrap}
+#mic:disabled {opacity:1;background:#e5ebe7;color:#586961}
+#mic[data-recording=true] {background:#90372d;color:white}
+.mic-symbol {position:relative;display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-top:0;border-radius:0 0 8px 8px}
+.mic-symbol::before,.mic-symbol::after {content:'';position:absolute;background:currentColor;left:50%;transform:translateX(-50%)}
+.mic-symbol::before {bottom:3px;width:5px;height:10px;border-radius:4px}
+.mic-symbol::after {top:100%;width:2px;height:4px}
+#voice-help {flex:1 1 13rem;margin:0;color:#4b6157;font-size:.82rem;line-height:1.45}
+#voice-help:empty {display:none}
+#main details {padding:.25rem 0}
+#main summary {display:flex;align-items:center;gap:.55rem;min-height:48px;list-style:none}
+#main summary::-webkit-details-marker {display:none}
+#main summary::after {content:'';margin-left:auto;margin-right:.35rem;width:.45rem;height:.45rem;border-right:2px solid #587067;border-bottom:2px solid #587067;transform:rotate(45deg);transition:transform .16s ease}
+#main details[open]>summary::after {transform:rotate(225deg)}
+#main details[open]>summary {margin-bottom:.4rem}
+#main #activity {margin-top:1rem}
+#main #count {font-size:.72rem;padding:.15rem .5rem}
+#web-groups label {display:grid;gap:.35rem;font-size:.85rem;font-weight:650}
+#group-picker {width:100%;max-width:27rem}
+#web-groups p,#health {font-size:.82rem;color:#52665c}
+#add-group {display:inline-block;padding:.6rem 0;text-underline-offset:.2em}
+#device {display:table}
+#error:not(:empty) {max-width:44rem;margin:1rem auto;padding:.8rem 1rem;background:#fff4df;color:#624315;border-radius:10px}
+@media(hover:none){button:hover:not(:disabled){transform:none}}

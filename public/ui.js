@@ -55,7 +55,7 @@ function browserControls(data,row){
   const supported=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!active || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
-    mic.textContent='🎙 Use microphone';
+    el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
     help.textContent=!active?'Select an open or in-progress request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “Saya tangani” to take this request.':'Say “Minta konfirmasi” when the work is complete.';
   }
   el('web-groups').hidden=!data.adminId;
@@ -68,7 +68,11 @@ function browserControls(data,row){
     localStorage.setItem(key,JSON.stringify(groups));
   }catch{}
   const picker=el('group-picker');
-  picker.replaceChildren(...groups.map(g=>new Option('Group '+g,g)));picker.value=data.group;
+  if(picker.dataset.groups!==groups.join(',')){
+    picker.replaceChildren(...groups.map(g=>new Option('Group '+g,g)));
+    picker.dataset.groups=groups.join(',');
+  }
+  picker.value=data.group;
   picker.disabled=!!micSession || busy || groups.length<2;
 }
 el('group-picker').onchange=async e=>{
@@ -102,7 +106,7 @@ el('mic').onclick=async()=>{
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       recorder.onerror=()=>reject(Error('Recording failed.'));
       recorder.onstop=()=>resolve(new Blob(chunks));
-      recorder.start();el('mic').textContent='Stop and send';el('mic').disabled=false;
+      recorder.start();el('mic-label').textContent='Stop and send';el('mic').dataset.recording='true';el('mic').disabled=false;
       help.textContent='Listening… Speak, then tap Stop and send.';
       timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},8000);
     });
@@ -126,7 +130,16 @@ document.addEventListener('visibilitychange',()=>{
 function paint(){
   const row=current(), data=snapshot;
   if(preview){
-    el('glass-preview').textContent=glassContent(row);
+    el('glass-sender').textContent=row?'#'+row.id+' · '+row.name.slice(0,22):'ClosedLoop';
+    el('glass-status').textContent=row?names[row.status]:'Standby';
+    el('glass-message').textContent=row?row.body.slice(0,105):'No requests yet';
+    el('glass-next').textContent=row?(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'';
+    el('position').textContent=(data.queue.indexOf(row)+1)+' / '+data.queue.length;
+    const panel=el('glass-preview'), key=row?row.id+'/'+row.status:'empty';
+    if(panel.dataset.card!==key){
+      panel.dataset.card=key;
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el('glass-message').animate?.([{opacity:.35,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:160});
+    }
     el('preview-nav').hidden=data.queue.length<2;
     const index=data.queue.indexOf(row);
     el('prev-card').disabled=index<=0;
