@@ -1,0 +1,53 @@
+# Development and hosting
+
+## Local practice walkthrough
+
+On a computer or in Termux, use Node.js 24. From the repository root, run `npm start` and open http://127.0.0.1:4173 on that device. Leave Telegram credentials empty for this walkthrough. The local server uses Node's built-in SQLite and the bundled Even Hub SDK.
+
+1. Select **+ Add sample request**. Nadia's expired registration link appears as **Unassigned**.
+2. Select **I’ll handle this**. The card becomes **In progress** and the activity log records the claim.
+3. Select **Ask for confirmation**. The card stays at **Awaiting confirmation**.
+4. Select **Confirm as requester** to play Nadia's role. The card becomes **Resolved**. Reload the page to see the recorded activity.
+
+## Production hosting
+
+The production build registers the webhook while retaining pending updates. Set `TELEGRAM_BOT_TOKEN` and connect a private Blob store with `BLOB_READ_WRITE_TOKEN` once for the service. Individual groups do not supply credentials. The original group's configured IDs support existing sessions and old confirmation buttons. The archive is a SQLite snapshot per group. Each mutation uses an ETag-conditional write. An outbox persists Telegram replies alongside ticket transitions and retries on incoming updates or an authenticated inbox refresh. Delivery is at least once. If delivery stops after first posting a status message and before saving its Telegram message ID, a retry can create a duplicate. Later updates edit the saved message.
+
+The production archive starts independently of the Termux archive. Production confirmation buttons use a separate callback prefix so old local tickets cannot confirm new ones with the same number. Use a different bot token to test local polling while the production webhook is active.
+
+## Reproduce the local Telegram integration
+
+Use a test group with the admin's permission and two Telegram accounts, one requester and one moderator.
+
+1. Create a test bot with @BotFather, keep privacy mode enabled and add it to the test group. Allow it to reply. Use one polling process per token and remove any active webhook before starting.
+2. Copy `.env.example` to `.env`. Set `TELEGRAM_BOT_TOKEN`, the numeric `TELEGRAM_CHAT_ID`, and the moderator's numeric `MODERATOR_ID`. Set `MODERATOR_NAME` to the name the group should see. Keep the token on the moderator's device.
+3. Restart `npm start`. Open the local dashboard on the moderator's device. Check the incoming-message and delivery indicators.
+4. From the requester account, send `/minta@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
+5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Yes, I got help** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
+
+A moderator can also reply to an existing member message with `/tandai@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.
+
+<details>
+<summary>Find the group and sender IDs</summary>
+
+With the server stopped, send a group command addressed to the bot. With the token set in the local `.env`, run:
+
+```sh
+node --env-file=.env --input-type=module <<'JS'
+const url = 'https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/getUpdates';
+const data = await (await fetch(url)).json();
+for (const {message} of data.result || []) {
+  if (message) console.log({group: message.chat.id, sender: message.from?.id});
+}
+JS
+```
+
+</details>
+
+## Data and verification
+
+The server listens on loopback. Anyone using the moderator's local dashboard can act as that moderator. Practice mode and Telegram mode use separate SQLite files under `data/`. Each request stores up to 500 characters, its Telegram identifiers where available, and timestamps for each transition. State changes and outgoing replies are queued together. A retry after interrupted delivery can produce a duplicate Telegram reply.
+
+To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
+
+Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
