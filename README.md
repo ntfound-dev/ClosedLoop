@@ -16,7 +16,7 @@ Group admins can use `/credits` to check the shared balance. Each group starts w
 
 ## Tap or speak
 
-On Even G2, hold the touchpad, speak, then release. In the web inbox, select **Use microphone**, speak, then select **Stop and send**. Try **“Ticket status”**, **“Next ticket”** or **“Previous ticket”** to browse. Say **“Saya tangani”** to take an open request or **“Mark complete”** to ask the requester to confirm in Telegram.
+On Even G2, hold the touchpad, speak, then release. In the web inbox, select **Use microphone**, wait for **Listening**, speak, then select **Stop and send**. Try **“Ticket status”**, **“Next ticket”** or **“Previous ticket”** to browse. Say **“Saya tangani”** to take an open request or **“Mark complete”** to ask the requester to confirm in Telegram.
 
 Groq Whisper transcribes English and Indonesian speech. For unfamiliar wording, the server can use Groq (default), OpenAI GPT or Anthropic Claude to interpret navigation and status requests. [AI provider setup](docs/operations.md#voice-intent-provider)
 

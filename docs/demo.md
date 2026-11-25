@@ -7,7 +7,7 @@ Use the Even Hub simulator or a paired G2 and a consenting test group with ficti
 | Time | Action and visible result |
 | --- | --- |
 | 0:00–0:30 | A volunteer asks for wristbands at desk B in Telegram. Show their request appearing as a single card on G2. |
-| 0:30–1:00 | Tap to claim the card on G2. Show the claimant’s name on the original bot reply. |
+| 0:30–1:00 | Hold the touchpad, say **“I’ll handle this”**, then release. A single tap also claims the card. Show the claimant’s name on the original bot reply. |
 | 1:00–1:45 | Deliver the wristbands to desk B and tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
 | 1:45–2:15 | The requester selects **Yes, I got help** in Telegram. Show the card changing to **Resolved** on G2. |
 

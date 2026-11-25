@@ -50,7 +50,7 @@ The server listens on loopback. Anyone using the moderator's local dashboard can
 
 To clear a group's local archive, stop the server and remove that group's database and its matching WAL and SHM files. Telegram messages are managed separately in the group.
 
-Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the production sign-in screen at 390, 768 and 1440 pixels. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
+Run `npm test` to check the state transitions and Telegram intake rules. GitHub Actions also builds the web assets and checks the sign-in screen, group settings, inbox and browser preview at widths of 390, 768 and 1440 pixels. The desktop test also clicks through claim and completion and observes the refresh after simulated requester confirmation. Those checks cover the local logic and browser UI. A recorded two-account Telegram run with the G2 simulator remains the next piece of demo evidence. [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
 
 ## Payment operations
 

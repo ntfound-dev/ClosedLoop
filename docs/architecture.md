@@ -14,9 +14,11 @@ flowchart TD
     OUT -->|Send or edit ticket reply| TG
     API -->|Voice clip| ASR["Groq Whisper"]
     ASR -->|Transcript| API
+    API -->|Unmatched command text| AI["Configured intent provider"]
+    AI -->|Navigation or status intent| API
 ```
 
-For a spoken moderator command, the API matches the transcript to a supported action. The client can show status or move between cards locally. To claim or finish work, it submits a separate ticket action for the server to authorize.
+For a spoken moderator command, the API matches the transcript to a supported action. For unfamiliar wording, the server can ask Groq, OpenAI GPT or Anthropic Claude for a navigation or status intent. Tagged Telegram voice notes use the transcript as request text. The client can show status or move between cards locally. To claim or finish work, it submits a separate ticket action for the server to authorize.
 
 ## Ticket lifecycle
 

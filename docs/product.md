@@ -4,7 +4,7 @@
 
 The group admin installs the bot. Members flag requests as they arise in Telegram. Admins get an inbox showing which requests still need an owner or a reply. The requester confirms whether the work actually helped.
 
-At a busy event, a volunteer can flag a shortage at desk B. A coordinator carrying supplies sees the request on Even G2, taps to take it and keeps moving. The original Telegram thread shows the coordinator's name. Other group members can follow the outcome from their phones.
+At a busy event, a volunteer can flag a shortage at desk B. A coordinator carrying supplies sees the request on Even G2, claims it by touch or voice and keeps moving. The original Telegram thread shows the coordinator's name. Other group members can follow the outcome from their phones.
 
 ## Pricing and buyer
 
