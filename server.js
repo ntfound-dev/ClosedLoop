@@ -13,7 +13,7 @@ const store=openStore(data+'/'+(live?'telegram-'+cfg.chat:'practice')+'.sqlite')
 const {db}=store;
 const health=live?telegram(store,cfg):null;
 const port=Number(env.PORT || 4173);
-const assets=new Map([['/','index.html'],['/ui.js','ui.js'],['/style.css','style.css'],['/vendor/even.js','vendor/even.js']]);
+const assets=new Map([['/','index.html'],['/closedloop-logo.png','closedloop-logo.png'],['/ui.js','ui.js'],['/style.css','style.css'],['/vendor/even.js','vendor/even.js']]);
 http.createServer(async(req,res)=>{
   function json(status,value){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));}
   try {
@@ -22,7 +22,7 @@ http.createServer(async(req,res)=>{
     const path=new URL(req.url,'http://'+host).pathname;
     if(req.method==='GET' && assets.has(path)){
       const file=assets.get(path);
-      res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');
+      res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':'text/html; charset=utf-8');
       res.end(await readFile(new URL('./public/'+file,import.meta.url))); return;
     }
     if(req.method==='GET' && path==='/api/state'){
