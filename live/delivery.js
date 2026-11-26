@@ -19,6 +19,7 @@ export async function deliver(chat,{withArchive=archive,call=telegramCall}={}) {
     try {
       const {task}=job;
       const params=replyParams(task,task.status,{chat,modName:task.claimant_name || 'a group admin'},'confirm:'+chat+':');
+      if(task.status==='waiting')params.reply_markup.inline_keyboard.push([{text:'Still need help',callback_data:'again:'+chat+':'+task.id}]);
       const actions={open:['I’ll handle this','take'],taken:['Ask for confirmation','finish']};
       const action=actions[task.status];
       if (action) params.reply_markup={inline_keyboard:[[{text:action[0],callback_data:action[1]+':'+chat+':'+task.id}]]};

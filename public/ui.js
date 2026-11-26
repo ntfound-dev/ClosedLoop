@@ -216,7 +216,8 @@ async function refresh(){
   snapshot=await res.json();
   snapshot.queue.sort((a,b)=>a.id-b.id);
   if (current()?.status==='done' && previous) {
-    const next=snapshot.queue.find(r=>r.status==='open' && !previous.queue.some(old=>old.id===r.id));
+    const next=snapshot.queue.find(r=>r.status==='taken' && previous.queue.some(old=>old.id===r.id && old.status==='waiting'))
+      || snapshot.queue.find(r=>r.status==='open' && !previous.queue.some(old=>old.id===r.id));
     if(next && !micSession && !recording && !processingVoice)selected=next.id;
   }
   if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue.at(-1)?.id;

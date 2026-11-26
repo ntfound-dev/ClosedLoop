@@ -31,7 +31,7 @@ test('two accounts share one Telegram status message through all four stages',as
     assert.deepEqual(messages.map(m=>m.method),['sendMessage','editMessageText','editMessageText','editMessageText']);
     assert.deepEqual(messages.slice(1).map(m=>m.message_id),[88,88,88]);
     assert.deepEqual(messages.map(m=>m.reply_markup.inline_keyboard.flat().map(b=>b.text)),
-      [['I’ll handle this'],['Ask for confirmation'],['Yes, I got help'],[]]);
+      [['I’ll handle this'],['Ask for confirmation'],['Yes, I got help','Still need help'],[]]);
     assert.match(messages[1].text,/Alex is handling this request/);
     assert.match(messages[3].text,/Wina confirmed they got help/);
     assert.equal(store.db.prepare('SELECT count(*) AS n FROM outbox').get().n,0);

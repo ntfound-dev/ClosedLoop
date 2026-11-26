@@ -1,11 +1,38 @@
 import {readVoiceNote} from './voice.js';
-import {cfg,origin,ticketToken} from './config.js';
+import {cfg,origin,ticketToken,sign,equal} from './config.js';
 import {paymentUpdate,creditLink} from './billing.js';
 import {incoming} from '../telegram.js';
 
 const groupLink='https://t.me/'+cfg.bot+'?startgroup=setup';
 const inboxLink=chat=>'https://t.me/'+cfg.bot+'?start=inbox_'+chat.slice(1);
 const button=(text,url)=>({inline_keyboard:[[{text,url}]]});
+
+const helpText=[
+  'Create a request: /req Desk B needs wristbands.',
+  '/tag — reply to your own text or voice note.',
+  '/mine — find your active requests in this group.',
+  '/credits — check the group balance.',
+  'Admins: use /inbox to open the moderator inbox.',
+  'When asked, choose Yes, I got help or Still need help.'
+].join('\n');
+
+function mineLink(chat,user,before=0){
+  const payload='mine_'+chat.slice(1)+'_'+before;
+  return 'https://t.me/'+cfg.bot+'?start='+payload+'_'+sign(payload+'/'+user).slice(0,20);
+}
+
+async function personalList(chat,user,before,archive,call){
+  const rows=await archive(chat,({db})=>db.prepare(
+    "SELECT id,body,status,link,claimant_name FROM tasks LEFT JOIN ticket_cards ON task=id WHERE requester=? AND status!='done' AND (?=0 OR id<?) ORDER BY id DESC LIMIT 6"
+  ).all(user,before,before));
+  const page=rows.slice(0,5);
+  const labels={open:'Unassigned',taken:'In progress',waiting:'Awaiting your confirmation'};
+  const lines=page.map(r=>'#'+r.id+' · '+labels[r.status]+(r.claimant_name?' · '+r.claimant_name:'')+'\n'+r.body.slice(0,100));
+  const keys=page.filter(r=>r.link).map(r=>[{text:'Open message #'+r.id,url:r.link}]);
+  if(rows.length>5)keys.push([{text:'Older requests',url:mineLink(chat,user,page.at(-1).id)}]);
+  await call('sendMessage',{chat_id:user,text:lines.length?'Your active requests\n\n'+lines.join('\n\n'):'No active requests on this page.',
+    ...(keys.length?{reply_markup:{inline_keyboard:keys}}:{})});
+}
 
 export async function groupAdmin({chat,user},call) {
   // Uses the administrator list so installation needs no special moderation privileges.
@@ -34,7 +61,24 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
   if (!room) return;
   const chat=String(room.id), user=String((msg || cb).from?.id);
   const body=msg?.text?.trim() || '';
+  const cmd=/^\/(\w+)(?:@(\w+))?(?:\s|$)/i.exec(body);
+  if (cmd?.[2] && cmd[2].toLowerCase()!==cfg.bot.toLowerCase()) return;
+  const verb=cmd?.[1]?.toLowerCase();
+  if(verb==='help' && ['private','group','supergroup'].includes(room.type)){
+    await call('sendMessage',{chat_id:chat,text:helpText});
+    return;
+  }
   if (room.type==='private') {
+    if(chat===user && verb==='mine'){
+      await call('sendMessage',{chat_id:user,text:'Send /mine in the group whose requests you want to see.'});
+      return;
+    }
+    const list=/^\/start (mine_([1-9]\d{0,15})_(\d{1,16}))_([a-f0-9]{20})$/.exec(body);
+    if(chat===user && list){
+      if(equal(list[4],sign(list[1]+'/'+user).slice(0,20)))await personalList('-'+list[2],user,Number(list[3]),archive,call);
+      else await call('sendMessage',{chat_id:user,text:'Send /mine from your own account in the group.'});
+      return;
+    }
     if (chat!==user || !/^\/start(?:\s|$)/.test(body)) return;
     const id=/^\/start inbox_([1-9]\d{0,15})$/.exec(body)?.[1];
     const target=id ? '-'+id : user===cfg.modId ? cfg.chat : null;
@@ -50,9 +94,11 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     return;
   }
   if (!['group','supergroup'].includes(room.type) || !/^-[1-9]\d*$/.test(chat)) return;
-  const cmd=/^\/(\w+)(?:@(\w+))?(?:\s|$)/i.exec(body);
-  if (cmd?.[2] && cmd[2].toLowerCase()!==cfg.bot.toLowerCase()) return;
-  const verb=cmd?.[1]?.toLowerCase();
+  if(verb==='mine'){
+    await call('sendMessage',{chat_id:chat,text:msg.sender_chat?'Send /mine as your personal account.':'Open your list privately in Telegram.',
+      ...(msg.sender_chat?{}:{reply_markup:button('My active requests',mineLink(chat,user))})});
+    return;
+  }
   if (verb==='credits') {
     const n=await archive(chat,s=>s.balance());
     await call('sendMessage',{chat_id:chat,text:'Group balance: '+Math.max(0,n)+' request credits. One credit per new request. Only admins can buy credits.',reply_markup:creditLink(chat)});
@@ -64,17 +110,17 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     return;
   }
   if (cb) {
-    const scoped=/^(confirm|take|finish):(-\d+):(\d+)$/.exec(cb.data || '');
+    const scoped=/^(confirm|again|take|finish):(-\d+):(\d+)$/.exec(cb.data || '');
     const old=chat===cfg.chat && /^cloud:(\d+)$/.exec(cb.data || '');
     const action=scoped?.[2]===chat ? scoped[1] : old ? 'confirm' : null;
     const id=Number(scoped?.[3] || old?.[1]);
     let ok=false;
-    if (action==='confirm') ok=await archive(chat,s=>s.move(id,'confirm',user));
+    if (action==='confirm' || action==='again') ok=await archive(chat,s=>s.move(id,action,user));
     else if (action) {
       const admin=await groupAdmin({chat,user},call);
       if (admin) ok=await archive(chat,s=>adminMove(s,id,action,user,admin.first_name));
     }
-    await call('answerCallbackQuery',{callback_query_id:cb.id,text:ok?'Ticket updated.':action==='confirm'?'Only the requester can confirm a pending resolution.':'Only a current group admin can update an active ticket.'}).catch(()=>{});
+    await call('answerCallbackQuery',{callback_query_id:cb.id,text:ok?'Ticket updated.':(action==='confirm'||action==='again')?'Only the requester can answer while confirmation is pending.':'Only a current group admin can update an active ticket.'}).catch(()=>{});
     if (action) await deliver(chat);
     return;
   }

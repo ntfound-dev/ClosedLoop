@@ -25,6 +25,23 @@ if (process.env.VERCEL_ENV === 'production') {
   } finally {
     await del('groups/'+probe+'/tickets.sqlite');
   }
+  const members=[
+    {command:'help',description:'Show commands and an example'},
+    {command:'req',description:'Create a request'},
+    {command:'tag',description:'Turn a message into a request'},
+    {command:'mine',description:'View my active requests privately'},
+    {command:'credits',description:'Check group credits'}
+  ];
+  const menus=[
+    ['all_group_chats',members],
+    ['all_chat_administrators',[...members,{command:'inbox',description:'Open the moderator inbox'}]],
+    ['all_private_chats',[members[0],{command:'terms',description:'Read credit terms'},{command:'paysupport',description:'Contact payment support'}]]
+  ];
+  for(const [type,commands] of menus){
+    await telegramCall('setMyCommands',{scope:{type},commands});
+    const saved=await telegramCall('getMyCommands',{scope:{type}});
+    if(!commands.every(c=>saved.some(s=>s.command===c.command)))throw Error('Telegram menu registration failed: '+type);
+  }
   const url=origin+'/api/webhook';
   await telegramCall('setWebhook',{url,secret_token:sign('telegram-webhook'),allowed_updates:['message','callback_query','pre_checkout_query'],drop_pending_updates:false});
   if ((await telegramCall('getWebhookInfo')).url!==url) throw Error('Webhook registration failed');

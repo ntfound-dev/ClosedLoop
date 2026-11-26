@@ -10,6 +10,8 @@ ClosedLoop gives Telegram group admins a queue of requests that need a response.
 2. As an admin, select **I’ll handle this** in Telegram, the inbox or on G2. The bot updates its reply with your name so the desk knows who is coming.
 3. Deliver the wristbands and select **Ask for confirmation**. The member taps **Yes, I got help** and the request becomes **Resolved**.
 
+Send `/help` for examples and `/mine` for a private list of your active requests in this group. If help has not arrived, choose **Still need help** to return the same ticket to its handler.
+
 Use two accounts to experience both roles. Each group has its own inbox. [Group setup and admin access](docs/telegram.md)
 
 Group admins can use `/credits` to check the shared balance. Each group starts with 50 requests and can add 1,000 for 50 Telegram Stars. [Group credit guide](docs/telegram.md#shared-group-credits)

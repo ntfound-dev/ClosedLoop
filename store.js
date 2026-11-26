@@ -37,6 +37,7 @@ export function openStore(path) {
     const rules = {
       take: ["UPDATE tasks SET status='taken',owner=?,taken=? WHERE id=? AND status='open'",[actor,now,id],'taken'],
       finish: ["UPDATE tasks SET status='waiting',finished=? WHERE id=? AND owner=? AND status='taken'",[now,id,actor],'waiting'],
+      again: ["UPDATE tasks SET status='taken',finished=NULL WHERE id=? AND requester=? AND status='waiting'",[id,actor],'taken'],
       confirm: ["UPDATE tasks SET status='done',confirmed=? WHERE id=? AND requester=? AND status='waiting'",[now,id,actor],'done']
     };
     const rule = rules[action];

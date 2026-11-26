@@ -92,3 +92,28 @@ test('anonymous request receives instructions in its original group',async()=>{
   assert.equal(calls[0].params.reply_parameters.message_id,43);
   assert.match(calls[0].params.text,/personal account/);
 });
+
+test('private list is scoped to its requester and still need help keeps the same paid request',async()=>{
+  cfg.token='test-token';
+  const s=openStore(':memory:'), calls=[];
+  const chat={type:'group',id:-101};
+  const io={archive:async(room,work)=>{assert.equal(room,'-101');return work(s);},deliver:async()=>{},telegramCall:async(m,p)=>{calls.push(p);}};
+  const message=(room,user,text)=>webhook({message:{chat:room,from:{id:user},text}},io);
+  const again=user=>webhook({callback_query:{id:'a',message:{chat},from:{id:user},data:'again:-101:1'}},io);
+  try{
+    s.add({source:3,requester:'11',name:'Wina',body:'Wristbands'},true);
+    s.add({source:4,requester:'12',name:'Sam',body:'Other request'},true);
+    s.move(1,'take','7','Alex');s.move(1,'finish','7');
+    await again(12);
+    assert.equal(s.db.prepare('SELECT status FROM tasks WHERE id=1').get().status,'waiting');
+    await again(11);await again(11);
+    assert.equal(s.db.prepare('SELECT status FROM tasks WHERE id=1').get().status,'taken');
+    assert.equal(s.balance(),48);
+    await message(chat,11,'/help');assert.match(calls.at(-1).text,/\/mine/);
+    await message(chat,11,'/mine');
+    const start='/start '+calls.at(-1).reply_markup.inline_keyboard[0][0].url.split('start=')[1];
+    await message({id:12,type:'private'},12,start);assert.doesNotMatch(calls.at(-1).text,/Wristbands/);
+    await message({id:11,type:'private'},11,start);
+    assert.match(calls.at(-1).text,/In progress · Alex/);assert.doesNotMatch(calls.at(-1).text,/Other request/);
+  }finally{s.db.close();}
+});

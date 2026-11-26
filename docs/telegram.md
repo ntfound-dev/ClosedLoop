@@ -48,3 +48,9 @@ Open `/inbox@ClosedLoopDemo_bot` in each group you administer and follow the pri
 The group picker uses Telegram group titles. **People on tickets** lists names recorded on requests and claims in the active group. Members appear when they participate in a ticket. Existing tickets keep the names recorded at the time.
 
 **Display** identifies the browser preview or G2 connection. **Telegram requests** shows how updates arrive. **Bot replies** shows whether outgoing updates are pending. **No pending replies** means the delivery queue is empty.
+
+## Help and personal requests
+
+Send `/help` in the group or private bot chat. The Telegram command menu shows group commands to members and adds `/inbox` for admins. Send `/mine` in a group and open **My active requests** in the private chat. Press Start if prompted. Each page shows up to five of your open, in-progress or waiting requests for that group, with the handler and original message link when available.
+
+When asked whether help arrived, the original requester can choose **Still need help**. The ticket returns to the same handler, updates on the next inbox or G2 refresh, and uses no extra credit. After delivering help, the admin can ask again.
