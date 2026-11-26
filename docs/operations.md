@@ -22,7 +22,7 @@ Use a test group with the admin's permission and two Telegram accounts, one requ
 1. Create a test bot with @BotFather, keep privacy mode enabled and add it to the test group. Allow it to reply. Use one polling process per token and remove any active webhook before starting.
 2. Copy `.env.example` to `.env`. Set `TELEGRAM_BOT_TOKEN`, the numeric `TELEGRAM_CHAT_ID`, and the moderator's numeric `MODERATOR_ID`. Set `MODERATOR_NAME` to the name the group should see. Keep the token on the moderator's device.
 3. Restart `npm start`. Open the local dashboard on the moderator's device. Check the incoming-message and delivery indicators.
-4. From the requester account, send `/minta@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
+4. From the requester account, send `/req@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
 5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Yes, I got help** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
 
 A moderator can also reply to an existing member message with `/tandai@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.

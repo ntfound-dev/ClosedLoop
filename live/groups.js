@@ -59,7 +59,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     return;
   }
   if (verb==='start' || verb==='inbox') {
-    await call('sendMessage',{chat_id:chat,text:'Send /minta@'+cfg.bot+' followed by what you need. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
+    await call('sendMessage',{chat_id:chat,text:'Send /req@'+cfg.bot+' followed by what you need. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
       reply_markup:button('Open group inbox',inboxLink(chat))});
     return;
   }
@@ -78,7 +78,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     if (action) await deliver(chat);
     return;
   }
-  if (!['minta','tandai'].includes(verb) && !(msg.reply_to_message?.from?.username===cfg.bot && body.endsWith('?'))) return;
+  if (!['req','minta','tandai'].includes(verb) && !(msg.reply_to_message?.from?.username===cfg.bot && body.endsWith('?'))) return;
   if (msg.sender_chat) {
     await call('sendMessage',{chat_id:chat,reply_parameters:{message_id:msg.message_id},
       text:'Telegram sent this message under a group or channel name. Switch to your personal account, or turn off Remain Anonymous in your group admin settings, then resend the command. Your account is needed to confirm the resolution.'});

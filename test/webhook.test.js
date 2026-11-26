@@ -10,7 +10,7 @@ test('group request, repeated delivery, moderator completion and requester callb
   const store=openStore(':memory:');
   const io={archive:async(_,fn)=>fn(store),deliver:async()=>{},telegramCall:async()=>{}};
   const chat={type:'supergroup',id:-100123};
-  const message={chat,message_id:123,from:{id:11,first_name:'Sam'},text:'/minta@ClosedLoopDemo_bot Test link'};
+  const message={chat,message_id:123,from:{id:11,first_name:'Sam'},text:'/req@ClosedLoopDemo_bot Test link'};
   const status=()=>store.db.prepare('SELECT status FROM tasks WHERE id=1').get().status;
   const confirm=id=>webhook({callback_query:{from:{id},message:{chat},data:'cloud:1'}},io);
   try {

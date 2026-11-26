@@ -39,7 +39,7 @@ export async function syncCard(call,params,messageId) {
 
 export function incoming(store, message, config) {
   if (String(message?.chat?.id) !== config.chat || !['group','supergroup'].includes(message.chat.type)) return;
-  const command = (message.text || '').match(/^\/(minta|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
+  const command = (message.text || '').match(/^\/(req|minta|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
   if (command?.[2] && command[2].toLowerCase() !== config.bot.toLowerCase()) return;
   let original = message;
   let body = command?.[3]?.trim();

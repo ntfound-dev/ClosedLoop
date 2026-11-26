@@ -21,7 +21,7 @@ test('two accounts share one Telegram status message through all four stages',as
   const click=(from,action)=>webhook({callback_query:{id:'q',from,message:{chat,message_id:88},data:action+':-101:1'}},io);
   try {
     store.db.exec('CREATE TABLE delivery(slot INTEGER PRIMARY KEY,lease TEXT,expiry INTEGER)');
-    await webhook({message:{chat,message_id:13,from:requester,text:'/minta Wristbands at desk B'}},io);
+    await webhook({message:{chat,message_id:13,from:requester,text:'/req Wristbands at desk B'}},io);
     await click(requester,'take');
     await click(admin,'take');
     await click(admin,'take');

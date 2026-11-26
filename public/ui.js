@@ -184,7 +184,7 @@ function paint(){
     b.append(avatar,item('strong',r.body.slice(0,80)),item('span','#'+r.id+' · From '+r.name+(r.claimant_name?' · Handled by '+r.claimant_name:'')+' · '+names[r.status]));
     b.onclick=()=>{selected=r.id;el('tickets').open=false;el('activity').open=false;paint();};return b;
   }));
-  if(!row) el('list').append(item('p',data.live?'Waiting for a /minta request from the group.':'Add a sample request to start your queue.'));
+  if(!row) el('list').append(item('p',data.live?'Waiting for a /req request from the group.':'Add a sample request to start your queue.'));
   el('meta').textContent=row?'#'+row.id+' · From '+row.name:'';
   el('body').textContent=row?.body || 'No requests yet';
   const statusText={open:'Who can help? Take this request to let the group know.',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · '+(row?.name || 'The requester')+' confirmed they got help.'};

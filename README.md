@@ -6,7 +6,7 @@ ClosedLoop gives Telegram group admins a queue of requests that need a response.
 
 ## Try it in your group
 
-1. As a group member, send `/minta@ClosedLoopDemo_bot Desk B needs more wristbands.`
+1. As a group member, send `/req@ClosedLoopDemo_bot Desk B needs more wristbands.`
 2. As an admin, select **I’ll handle this** in Telegram, the inbox or on G2. The bot updates its reply with your name so the desk knows who is coming.
 3. Deliver the wristbands and select **Ask for confirmation**. The member taps **Yes, I got help** and the request becomes **Resolved**.
 
