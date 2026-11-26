@@ -21,8 +21,16 @@ test('Satu pesan, satu pemilik, hanya peminta dapat menuntaskan',()=>{
 });
 test('Grup lain, perintah bot lain dan penandaan tanpa izin diabaikan',()=>{
  const s=openStore(':memory:');
- for(const overrides of [{chat:{id:-123,type:'group'}},{text:'/minta@AnotherBot Hai'},{text:'/tag',reply_to_message:message}])incoming(s,{...message,...overrides},cfg);
+ for(const overrides of [{chat:{id:-123,type:'group'}},{text:'/minta@AnotherBot Hai'},{text:'/tag',from:{id:30},reply_to_message:message}])incoming(s,{...message,...overrides},cfg);
  assert.equal(s.db.prepare('SELECT count(*) n FROM tasks').get().n,0);
  incoming(s,{...message,text:'/tandai',from:{id:90},reply_to_message:{...message,text:'Link acara?'}},cfg);
  assert.equal(s.db.prepare('SELECT requester FROM tasks').get().requester,'20');
+});
+
+test('members can tag their own text with either command',()=>{
+  const s=openStore(':memory:');
+  try{
+    for(const text of ['/tag','/tandai'])incoming(s,{...message,text,reply_to_message:{...message,text:'Need wristbands'}},cfg);
+    assert.deepEqual({...s.db.prepare('SELECT count(*) AS n,requester,body FROM tasks').get()},{n:1,requester:'20',body:'Need wristbands'});
+  }finally{s.db.close();}
 });

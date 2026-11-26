@@ -23,6 +23,9 @@ test('admin tags a voice note once and the speaker owns the request',async()=>{
   const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async()=>{transcripts++;return 'Desk B needs help';}};
   try {
     await webhook({message:{...msg,from:{id:3}}},io);
+    assert.equal(transcripts,0);
+    await webhook({message:{...msg,from:msg.reply_to_message.from}},io);
+    assert.equal(transcripts,1);
     await webhook({message:msg},io);await webhook({message:msg},io);
     const row=s.db.prepare('SELECT * FROM tasks').get();
     assert.equal(row.body,'Desk B needs help');assert.equal(row.requester,'8');assert.equal(s.balance(),49);assert.equal(transcripts,1);

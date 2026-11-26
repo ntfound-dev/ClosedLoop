@@ -44,8 +44,8 @@ export function incoming(store, message, config) {
   let original = message;
   let body = command?.[3]?.trim();
   if (['tag','tandai'].includes(command?.[1].toLowerCase())) {
-    if (String(message.from?.id) !== config.modId) return;
     original = message.reply_to_message;
+    if (!message.from?.id || message.sender_chat || (message.from.id !== original?.from?.id && String(message.from.id) !== config.modId)) return;
     body = original?.text;
   } else if (!command) {
     if (message.reply_to_message?.from?.username !== config.bot || !message.text?.trim().endsWith('?')) return;

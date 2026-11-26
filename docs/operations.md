@@ -25,7 +25,7 @@ Use a test group with the admin's permission and two Telegram accounts, one requ
 4. From the requester account, send `/req@YourBot The registration link has expired. Can you share a new one?` Replace `YourBot` with the bot username. Look for a numbered acknowledgement under the original message.
 5. Claim the card on G2 or the dashboard. Supply the corrected link in the group yourself, then mark the card complete. The bot posts a **Yes, I got help** button. Try it from the moderator account first, then from the requester account. Only the original requester can close the card. Check that the dashboard shows **Resolved**.
 
-A moderator can also reply to an existing member message with `/tag@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.
+Members can reply to their own text, or a moderator can reply to a member’s text, with `/tag@YourBot` to create a card. A member's direct reply to the bot ending in a question mark also creates one.
 
 <details>
 <summary>Find the group and sender IDs</summary>

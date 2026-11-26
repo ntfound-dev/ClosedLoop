@@ -59,7 +59,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     return;
   }
   if (verb==='start' || verb==='inbox') {
-    await call('sendMessage',{chat_id:chat,text:'Send /req@'+cfg.bot+' followed by what you need. Admins can reply /tag to save a text or voice note. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
+    await call('sendMessage',{chat_id:chat,text:'Send /req@'+cfg.bot+' followed by what you need. Reply /tag to your own text or voice note to make it a request. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
       reply_markup:button('Open group inbox',inboxLink(chat))});
     return;
   }
@@ -85,11 +85,13 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
       text:'Telegram sent this message under a group or channel name. Switch to your personal account, or turn off Remain Anonymous in your group admin settings, then resend the command. Your account is needed to confirm the resolution.'});
     return;
   }
-  if (tagging && !await groupAdmin({chat,user},call)) return;
   let request=msg;
   const original=msg.reply_to_message;
+  if (tagging){
+    if (!original?.from || original.from.is_bot || original.sender_chat) return;
+    if (original.from.id!==msg.from.id && !await groupAdmin({chat,user},call)) return;
+  }
   if (tagging && original?.voice) {
-    if (!original.from || original.from.is_bot || original.sender_chat) return;
     const prior=await archive(chat,s=>({exists:!!s.db.prepare('SELECT id FROM tasks WHERE source=?').get(original.message_id),balance:s.balance()}));
     if (prior.exists) return deliver(chat);
     if (prior.balance<=0) {
