@@ -146,7 +146,8 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     }
     let transcript;
     if (original.voice.duration<=60 && !(original.voice.file_size>2_000_000)) {
-      try { transcript=await readNote(original.voice,call); } catch { /* let an admin retry the tag */ }
+      const language=body.slice(cmd[0].length).trim().toLowerCase();
+      try { transcript=await readNote(original.voice,call,['id','en'].includes(language)?language:undefined); } catch { /* let an admin retry the tag */ }
     }
     if (!transcript) {
       await call('sendMessage',{chat_id:chat,reply_parameters:{message_id:msg.message_id},text:'Could not transcribe this note. Use a clear voice note under 60 seconds, check transcription setup and retry, or send a text request. No credit used.'});

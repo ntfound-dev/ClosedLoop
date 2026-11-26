@@ -26,7 +26,7 @@ Members can save their own text request by replying to it with `/tag@ClosedLoopD
 
 ## Turn a voice note into a request
 
-Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). The speaker or a current group admin replies directly to that note with `/tag@ClosedLoopDemo_bot`. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
+Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). The speaker or a current group admin replies directly to that note with `/tag@ClosedLoopDemo_bot`. For a short Indonesian or English recording, reply with `/tag@ClosedLoopDemo_bot id` or `/tag@ClosedLoopDemo_bot en` to specify its spoken language. A plain `/tag` uses automatic language detection. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
 
 ## Speak a command on an existing ticket
 

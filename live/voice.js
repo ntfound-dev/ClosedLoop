@@ -5,7 +5,7 @@ export function commandFor(text) {
     .replace(/^(?:tolong|please) /,'').replace(/ (?:dong|please)$/,'');
   const single=phrase.replace(/^(.+?)(?: \1)+$/u,'$1');
   const commands={
-    take:['saya tangani','saya yang tangani','ambil tiket','claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','ill handle this','i will handle this'],
+    take:['saya tangani','saya yang tangani','saya akan tangani','saya akan menangani ini','saya akan mengurus ini','saya akan menguruskan ini','saya urus ini','ambil tiket','claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','ill handle this','i will handle this'],
     finish:['minta konfirmasi','minta konfirmasi tiket','ask for confirmation','request confirmation','mark complete','mark as complete','mark ticket complete','mark this ticket as complete'],
     next:['berikutnya','berikut nya','selanjutnya','lanjut','tiket berikutnya','kartu berikutnya','next','next card','next ticket','show next ticket','show the next ticket','go to the next ticket'],
     previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previos','previous card','previous ticket','show previous ticket','show the previous ticket','go back'],
@@ -41,7 +41,7 @@ export async function transcribe(audio,filename,language) {
   return (data.text || '').trim();
 }
 
-export async function readVoiceNote(voice,call) {
+export async function readVoiceNote(voice,call,language) {
   if (!process.env.GROQ_API_KEY) throw Error('Voice transcription is not configured.');
   const file=await call('getFile',{file_id:voice.file_id});
   if (!file.file_path || file.file_size>2_000_000) throw Error('Voice note unavailable or too large.');
@@ -50,7 +50,7 @@ export async function readVoiceNote(voice,call) {
   const bytes=await response.arrayBuffer();
   if (bytes.byteLength>2_000_000) throw Error('Voice note too large.');
   const ext=file.file_path.split('.').pop().toLowerCase();
-  return transcribe(bytes,'note.'+({oga:'ogg',ogg:'ogg',mp3:'mp3',m4a:'m4a'}[ext] || 'ogg'));
+  return transcribe(bytes,'note.'+({oga:'ogg',ogg:'ogg',mp3:'mp3',m4a:'m4a'}[ext] || 'ogg'),language);
 }
 
 const navigationIntents=['previous','next','status'];

@@ -6,6 +6,8 @@ import {openStore} from '../store.js';
 
 test('speech actions use exact phrases and cannot resolve a request',()=>{
   assert.equal(commandFor('Saya tangani.'),'take');
+  assert.equal(commandFor('Saya akan menguruskan ini.'),'take');
+  assert.equal(commandFor('Saya tidak akan menguruskan ini.'),null);
   assert.equal(commandFor('Ask for confirmation!'),'finish');
   assert.equal(commandFor('Please do not claim request'),null);
   assert.equal(commandFor('confirm resolution'),null);
@@ -19,8 +21,8 @@ test('speech actions use exact phrases and cannot resolve a request',()=>{
 });
 test('admin tags a voice note once and the speaker owns the request',async()=>{
   const s=openStore(':memory:');let transcripts=0;
-  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tag',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
-  const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async()=>{transcripts++;return 'Desk B needs help';}};
+  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tag@ClosedLoopDemo_bot id',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
+  const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async(_voice,_call,language)=>{assert.equal(language,'id');transcripts++;return 'Desk B needs help';}};
   try {
     await webhook({message:{...msg,from:{id:3}}},io);
     assert.equal(transcripts,0);

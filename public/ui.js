@@ -239,6 +239,10 @@ async function runVoiceCommand(row,action,heard){
     return current()?.id===row.id?(action==='next'?'Already at the newest ticket.':'Already at the oldest ticket.'):'Showing ticket #'+current().id+'.';
   }
   if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
+  if(action==='take' && row.status==='taken'){
+    const handler=row.claimant_name || 'A moderator';
+    return handler+' is already handling ticket #'+row.id+'. When the work is done, say “Minta konfirmasi” or “Mark complete”.';
+  }
   if(buttons[row.status]?.[0]!==action)throw Error('Heard “'+(heard || action)+'”. Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status”.');
   await send(row.id+'/'+action,true);
   return current()?.id===row.id?'Ticket #'+row.id+' · '+names[current().status]:'';
