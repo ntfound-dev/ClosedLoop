@@ -20,7 +20,7 @@ On Even G2, hold the touchpad, speak, then release. In the web inbox, select **U
 
 Groq Whisper transcribes English and Indonesian speech. For unfamiliar wording, the server can use Groq (default), OpenAI GPT or Anthropic Claude to interpret navigation and status requests. [AI provider setup](docs/operations.md#voice-intent-provider)
 
-A group admin can [tag a Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request) or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
+A group admin can reply with `/tag` to [tag a Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request) or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
 
 ## How ClosedLoop works
 

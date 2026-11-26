@@ -19,7 +19,7 @@ test('speech actions use exact phrases and cannot resolve a request',()=>{
 });
 test('admin tags a voice note once and the speaker owns the request',async()=>{
   const s=openStore(':memory:');let transcripts=0;
-  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tandai',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
+  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tag',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
   const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async()=>{transcripts++;return 'Desk B needs help';}};
   try {
     await webhook({message:{...msg,from:{id:3}}},io);

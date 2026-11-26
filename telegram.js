@@ -39,11 +39,11 @@ export async function syncCard(call,params,messageId) {
 
 export function incoming(store, message, config) {
   if (String(message?.chat?.id) !== config.chat || !['group','supergroup'].includes(message.chat.type)) return;
-  const command = (message.text || '').match(/^\/(req|minta|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
+  const command = (message.text || '').match(/^\/(req|minta|tag|tandai)(?:@(\w+))?(?:\s+([\s\S]+))?$/i);
   if (command?.[2] && command[2].toLowerCase() !== config.bot.toLowerCase()) return;
   let original = message;
   let body = command?.[3]?.trim();
-  if (command?.[1].toLowerCase() === 'tandai') {
+  if (['tag','tandai'].includes(command?.[1].toLowerCase())) {
     if (String(message.from?.id) !== config.modId) return;
     original = message.reply_to_message;
     body = original?.text;

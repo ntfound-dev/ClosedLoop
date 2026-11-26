@@ -22,11 +22,11 @@ Send `/credits@ClosedLoopDemo_bot` in the group to view its balance. Each group 
 
 A current group admin can open the private invoice from the balance message and purchase 1,000 non-expiring credits for **50 Telegram Stars**. Check the group ID and price in the invoice. Telegram confirms payment before the bot adds credits. Check /credits again for the updated balance. For purchase help or a refund, privately send the bot `/paysupport` followed by the group ID, Telegram receipt reference and a description. Use `/terms` to read the package terms.
 
-A group admin can also save an existing text request by replying to the member’s original message with `/tandai@ClosedLoopDemo_bot`. The original sender remains the requester.
+A group admin can also save an existing text request by replying to the member’s original message with `/tag@ClosedLoopDemo_bot`. The original sender remains the requester. The earlier `/tandai` alias also works.
 
 ## Turn a voice note into a request
 
-Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). A current group admin replies directly to that note with `/tandai@ClosedLoopDemo_bot`. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
+Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). A current group admin replies directly to that note with `/tag@ClosedLoopDemo_bot`. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
 
 ## Speak a command on an existing ticket
 

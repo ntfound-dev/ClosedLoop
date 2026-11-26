@@ -21,7 +21,7 @@ test('Satu pesan, satu pemilik, hanya peminta dapat menuntaskan',()=>{
 });
 test('Grup lain, perintah bot lain dan penandaan tanpa izin diabaikan',()=>{
  const s=openStore(':memory:');
- for(const overrides of [{chat:{id:-123,type:'group'}},{text:'/minta@AnotherBot Hai'},{text:'/tandai',reply_to_message:message}])incoming(s,{...message,...overrides},cfg);
+ for(const overrides of [{chat:{id:-123,type:'group'}},{text:'/minta@AnotherBot Hai'},{text:'/tag',reply_to_message:message}])incoming(s,{...message,...overrides},cfg);
  assert.equal(s.db.prepare('SELECT count(*) n FROM tasks').get().n,0);
  incoming(s,{...message,text:'/tandai',from:{id:90},reply_to_message:{...message,text:'Link acara?'}},cfg);
  assert.equal(s.db.prepare('SELECT requester FROM tasks').get().requester,'20');
