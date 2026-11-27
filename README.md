@@ -18,9 +18,9 @@ Group admins can use `/credits` to check the shared balance. Each group starts w
 
 ## Tap or speak
 
-On Even G2, hold the touchpad, speak, then release. In the web inbox, select **Use microphone**, wait for **Listening**, speak, then select **Stop and send**. Try **“Ticket status”**, **“Next ticket”** or **“Previous ticket”** to browse. Say **“Saya tangani”** to take an open request or **“Mark complete”** to ask the requester to confirm in Telegram.
+On Even G2, hold the touchpad, speak, then release. In the web inbox, select **Use microphone**, wait for **Listening**, speak, then select **Stop and send**. Try **“Ticket status”**, **“Next ticket”** or **“Previous ticket”** to browse. Say **“I’ll handle this”** to take an open request or **“Mark complete”** to ask the requester to confirm in Telegram.
 
-Groq Whisper transcribes English and Indonesian speech. For unfamiliar wording, the server can use Groq (default), OpenAI GPT or Anthropic Claude to interpret navigation and status requests. [AI provider setup](docs/operations.md#voice-intent-provider)
+Groq Whisper transcribes English speech. For unfamiliar wording, the server can use Groq (default), OpenAI GPT or Anthropic Claude to interpret navigation and status requests. [AI provider setup](docs/operations.md#voice-intent-provider)
 
 Members can reply `/tag` to [their own Telegram voice note](docs/telegram.md#turn-a-voice-note-into-a-request). Admins can also tag another member’s message or [speak a ticket action on G2](docs/g2.md#speak-a-moderator-action) when server transcription is configured.
 

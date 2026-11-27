@@ -7,10 +7,10 @@
 Choose a group where you can add the bot. The hosted service runs on Vercel, so reviewers can use their own groups without setting environment variables or running Termux. For a walkthrough, use two Telegram accounts so the requester and the moderator can each try their part.
 
 1. **Requester** — From a personal account, send the whole command and request as one message: `/req@ClosedLoopDemo_bot Desk B is out of wristbands. Can someone bring a pack?` The bot replies to that request with a numbered status message. Anonymous admin messages carry the group's identity, so switch to your personal account before sending.
-2. **Group admin** — Tap **I’ll handle this** on the Telegram reply, click it in the inbox, or hold the G2 touchpad and say **“Saya tangani”**. The same Telegram status message now shows the claiming admin’s Telegram first name. Bring the wristbands to desk B, then tap **Ask for confirmation**. The ticket waits for the requester.
+2. **Group admin** — Tap **I’ll handle this** on the Telegram reply, click it in the inbox, or hold the G2 touchpad and say **“I’ll handle this”**. The same Telegram status message now shows the claiming admin’s Telegram first name. Bring the wristbands to desk B, then tap **Ask for confirmation**. The ticket waits for the requester.
 3. **Requester** — When the wristbands arrive, tap **Yes, I got help** on that message. Only the original requester's Telegram account can close the ticket. The inbox shows **Resolved**, with timestamps under **Ticket history**.
 
-`/req` is short for request. Existing groups can also use the `/minta` alias.
+`/req` is short for request.
 
 The bot edits its status message in place and removes all action buttons when the requester confirms. Ticket history stays available in the inbox. Messages sent before this change keep their original layout. Edits may require the requester to revisit the original thread to see the current action.
 
@@ -22,22 +22,22 @@ Send `/credits@ClosedLoopDemo_bot` in the group to view its balance. Each group 
 
 A current group admin can open the private invoice from the balance message and purchase 1,000 non-expiring credits for **50 Telegram Stars**. Check the group ID and price in the invoice. Telegram confirms payment before the bot adds credits. Check /credits again for the updated balance. For purchase help or a refund, privately send the bot `/paysupport` followed by the group ID, Telegram receipt reference and a description. Use `/terms` to read the package terms.
 
-Members can save their own text request by replying to it with `/tag@ClosedLoopDemo_bot`. Admins can also tag another member’s message. The original sender remains the requester. The earlier `/tandai` alias also works.
+Members can save their own text request by replying to it with `/tag@ClosedLoopDemo_bot`. Admins can also tag another member’s message. The original sender remains the requester.
 
 ## Turn a voice note into a request
 
-Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). The speaker or a current group admin replies directly to that note with `/tag@ClosedLoopDemo_bot`. For a short Indonesian or English recording, reply with `/tag@ClosedLoopDemo_bot id` or `/tag@ClosedLoopDemo_bot en` to specify its spoken language. A plain `/tag` uses automatic language detection. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
+Ask a member to send a short Telegram voice note (up to 60 seconds and 2 MB). The speaker or a current group admin replies directly to that note with `/tag@ClosedLoopDemo_bot`. Voice notes are transcribed in English. The bot transcribes the tagged audio and saves the text as a ticket. The original speaker remains the requester and confirms the outcome. One successful new ticket consumes one credit. If transcription fails, retry the tag or submit text. Ordinary voice notes are ignored.
 
 ## Speak a command on an existing ticket
 
 In the web inbox, select a ticket and tap **Use microphone**. Wait for **Listening**, speak, then tap **Stop and send**. On a paired G2, hold the touchpad while speaking and release to send.
 
-| Ticket | English | Indonesian | Result |
-| --- | --- | --- | --- |
-| Any | Ticket status | Status tiket | Show the current status |
-| Any | Next ticket / Previous ticket | Berikutnya / Sebelumnya | Move toward a newer / older ticket |
-| Open | I’ll handle this | Saya tangani | Take responsibility for the request |
-| In progress | Mark complete | Minta konfirmasi | Ask the requester to confirm in Telegram |
+| Ticket | Voice command | Result |
+| --- | --- | --- |
+| Any | Ticket status | Show the current status |
+| Any | Next ticket / Previous ticket | Browse tickets |
+| Open | I’ll handle this | Take responsibility |
+| In progress | Mark complete | Ask the requester to confirm in Telegram |
 
 The requester closes the ticket with **Yes, I got help**. Groq Whisper transcribes audio. The hosting operator can select Groq, OpenAI GPT or Anthropic Claude to interpret unfamiliar navigation and status wording. [Voice configuration](operations.md#voice-intent-provider) · [Pair a G2](g2.md#connect-the-even-app-to-a-live-group)
 

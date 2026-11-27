@@ -74,9 +74,9 @@ def check():
             page.locator("#mic").click()
             expect(result).to_be_empty()
             page.unroute("**/api/voice")
-            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None,"heard":"status tiket berikutnya sebelumnya"}))
+            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None,"heard":"next ticket previous ticket"}))
             page.get_by_role("button", name="Stop and send").click(delay=300)
-            expect(result).to_contain_text("Heard “status tiket berikutnya sebelumnya”")
+            expect(result).to_contain_text("Heard “next ticket previous ticket”")
             expect(page.locator("#error")).to_be_empty()
             if width == 1440:
                 row["status"] = "open"

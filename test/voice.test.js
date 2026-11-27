@@ -5,15 +5,15 @@ import {webhook} from '../live/groups.js';
 import {openStore} from '../store.js';
 
 test('speech actions use exact phrases and cannot resolve a request',()=>{
-  assert.equal(commandFor('Saya tangani.'),'take');
-  assert.equal(commandFor('Saya akan menguruskan ini.'),'take');
+  assert.equal(commandFor('Saya tangani.'),null);
+  assert.equal(commandFor('I will handle this.'),'take');
   assert.equal(commandFor('Saya tidak akan menguruskan ini.'),null);
   assert.equal(commandFor('Ask for confirmation!'),'finish');
   assert.equal(commandFor('Please do not claim request'),null);
   assert.equal(commandFor('confirm resolution'),null);
-  assert.equal(commandFor('Berikutnya'),'next');
-  assert.equal(commandFor('Sebelumnya'),'previous');
-  assert.equal(commandFor('Status tiket?'),'status');
+  assert.equal(commandFor('Next'),'next');
+  assert.equal(commandFor('Previous'),'previous');
+  assert.equal(commandFor('Ticket status?'),'status');
   const wav=wavFromPCM(Buffer.alloc(32000));
   assert.equal(wav.readUInt32LE(24),16000);
   assert.equal(wav.readUInt32LE(40),32000);
@@ -21,8 +21,8 @@ test('speech actions use exact phrases and cannot resolve a request',()=>{
 });
 test('admin tags a voice note once and the speaker owns the request',async()=>{
   const s=openStore(':memory:');let transcripts=0;
-  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tag@ClosedLoopDemo_bot id',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
-  const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async(_voice,_call,language)=>{assert.equal(language,'id');transcripts++;return 'Desk B needs help';}};
+  const msg={message_id:9,chat:{id:-10,type:'group'},from:{id:7},text:'/tag@ClosedLoopDemo_bot',reply_to_message:{message_id:5,from:{id:8,first_name:'Wina'},voice:{duration:4,file_id:'test'}}};
+  const io={archive:async(_,fn)=>fn(s),deliver:async()=>{},telegramCall:async()=>[{status:'administrator',user:{id:7}}],readNote:async()=>{transcripts++;return 'Desk B needs help';}};
   try {
     await webhook({message:{...msg,from:{id:3}}},io);
     assert.equal(transcripts,0);
@@ -36,15 +36,15 @@ test('admin tags a voice note once and the speaker owns the request',async()=>{
 
 test('voice audit covers common phrases, unrelated speech and navigation intent fallback',async()=>{
   for(const [text,expected] of [
-    ['Tolong cek status tiket.','status'],['Status ticket?','status'],['Tiket berikutnya!','next'],
-    ['sebelum-nya','previous'],['Saya yang tangani','take'],['Minta konfirmasi tiket','finish'],
+    ['Please check ticket status.','status'],['Status ticket?','status'],['Next ticket!','next'],
+    ['previous card','previous'],['claim this ticket','take'],['ask for confirmation','finish'],
     ['status tiket berikutnya sebelumnya',null],['jangan ambil tiket',null],['',null]
   ])assert.equal(commandFor(text),expected,text);
   const infer=async intent=>recognizeCommand(Buffer.alloc(0),'sample.wav',async()=>'could you bring up the older one',async()=>intent);
   assert.equal((await infer('previous')).action,'previous');
   assert.equal((await infer('finish')).action,null);
   assert.equal(commandFor('Next ticket, next ticket.'),'next');
-  assert.equal(commandFor('sebelumnya sebelumnya'),'previous');
+  assert.equal(commandFor('previous previous'),'previous');
 });
 
 test('English voice controls accept button labels and common spoken alternatives',()=>{
@@ -56,11 +56,11 @@ test('English voice controls accept button labels and common spoken alternatives
 });
 
 test('joined words in short recordings match a single read-only command',async()=>{
-  for(const [heard,expected] of [['Statustiket.','status'],['Nextticket','next'],['Previouscard.','previous'],['Status tiket berikutnya',null],['markcomplete',null]]){
+  for(const [heard,expected] of [['Ticketstatus.','status'],['Nextticket','next'],['Previouscard.','previous'],['Status tiket berikutnya',null],['markcomplete',null]]){
     assert.equal(commandFor(heard),expected,heard);
   }
-  const result=await recognizeCommand(Buffer.alloc(0),'clip.webm',async()=>'Statustiket.',async()=>{throw Error('Unexpected fallback');});
-  assert.deepEqual(result,{action:'status',heard:'Statustiket.'});
+  const result=await recognizeCommand(Buffer.alloc(0),'clip.webm',async()=>'Ticketstatus.',async()=>{throw Error('Unexpected fallback');});
+  assert.deepEqual(result,{action:'status',heard:'Ticketstatus.'});
 });
 
 test('alternative intent providers use their own credentials and only return navigation',async()=>{
@@ -85,10 +85,10 @@ test('alternative intent providers use their own credentials and only return nav
   }
 });
 
-test('English browser microphone forwards the spoken language and accepts I handle this',async()=>{
+test('English browser microphone accepts I handle this',async()=>{
   const heard='I handle this.';
-  const recognize=async(_audio,_filename,language)=>{assert.equal(language,'en');return heard;};
-  const response=await recognizeCommand(Buffer.alloc(0),'command.webm',recognize,async()=>null,'en');
+  const recognize=async()=>heard;
+  const response=await recognizeCommand(Buffer.alloc(0),'command.webm',recognize,async()=>null);
   assert.deepEqual(response,{heard,action:'take'});
   assert.notEqual(commandFor("I'm going to go to the next one."),'take');
 });
@@ -100,9 +100,11 @@ test('English Telegram tags request transcription in English and preserve the re
   const text='Desk B is out of entry wristbands. Can someone bring a box?';
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     if(url.startsWith('https://api.telegram.org/file/'))return new Response(new Uint8Array(128));
+    if(new URL(url).pathname.endsWith('/chat/completions'))return Response.json({choices:[]});
     assert.equal(new URL(url).pathname,'/openai/v1/audio/transcriptions');
     assert.equal(options.body.get('language'),'en');
     return Response.json({text});
   });
-  assert.equal(await readVoiceNote({file_id:'voice'},async()=>({file_path:'voice/test.oga'}),'en'),text);
+  assert.equal(await recognizeCommand(Buffer.alloc(16),'command.wav').then(r=>r.heard),text);
+  assert.equal(await readVoiceNote({file_id:'voice'},async()=>({file_path:'voice/test.oga'})),text);
 });

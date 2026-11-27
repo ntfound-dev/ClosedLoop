@@ -9,7 +9,7 @@ const button=(text,url)=>({inline_keyboard:[[{text,url}]]});
 
 const helpText=[
   'Create a request: /req Desk B needs wristbands.',
-  '/tag — reply to your own text or voice note.',
+  '/tag — reply to your own text or English voice note.',
   '/mine — find your active requests in this group.',
   '/credits — check the group balance.',
   'Admins: use /inbox to open the moderator inbox.',
@@ -105,7 +105,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     return;
   }
   if (verb==='start' || verb==='inbox') {
-    await call('sendMessage',{chat_id:chat,text:'Send /req@'+cfg.bot+' followed by what you need. Reply /tag to your own text or voice note to make it a request. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
+    await call('sendMessage',{chat_id:chat,text:'Send /req@'+cfg.bot+' followed by what you need. Reply /tag to your own text or English voice note to make it a request. A group admin can tap “I’ll handle this” here or on Even G2. When help arrives, the person who asked confirms. Use /credits to see the group balance.',
       reply_markup:button('Open group inbox',inboxLink(chat))});
     return;
   }
@@ -146,8 +146,7 @@ export async function webhook(update,{archive,deliver,telegramCall:call,readNote
     }
     let transcript;
     if (original.voice.duration<=60 && !(original.voice.file_size>2_000_000)) {
-      const language=body.slice(cmd[0].length).trim().toLowerCase();
-      try { transcript=await readNote(original.voice,call,['id','en'].includes(language)?language:undefined); } catch { /* let an admin retry the tag */ }
+      try { transcript=await readNote(original.voice,call); } catch { /* let an admin retry the tag */ }
     }
     if (!transcript) {
       await call('sendMessage',{chat_id:chat,reply_parameters:{message_id:msg.message_id},text:'Could not transcribe this note. Use a clear voice note under 60 seconds, check transcription setup and retry, or send a text request. No credit used.'});

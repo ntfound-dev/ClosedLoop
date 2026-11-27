@@ -52,9 +52,6 @@ function glassContent(row){
   return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+' · '+mic+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet\n'+mic;
 }
 let micSession=null;
-const voiceLanguage=el('voice-language');
-try { voiceLanguage.value=localStorage.getItem('closedloop-voice-language') || ''; } catch {}
-voiceLanguage.onchange=()=>{try { localStorage.setItem('closedloop-voice-language',voiceLanguage.value); } catch {}};
 
 function previewMic(){
   if(!preview)return;
@@ -69,15 +66,13 @@ function browserControls(data,row){
     result.dataset.ticket=ticketKey;
   }
   const mic=el('mic'), help=el('voice-help');
-  el('voice-language-label').hidden=!data.live;
-  voiceLanguage.disabled=!!micSession;
   mic.hidden=!data.live;
   if(mic.hidden)return;
   const supported=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   mic.disabled=!!micSession && micSession.recorder?.state!=='recording' || !micSession && (!row || !supported || !data.voiceEnabled || busy);
   if(!micSession) {
     el('mic-label').textContent='Use microphone'; mic.removeAttribute('data-recording');
-    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “I’ll handle this” or “Saya tangani”.':row.status==='taken'?'Say “Mark complete” or “Minta konfirmasi”.':'Try “Next ticket” or “Status tiket”.';
+    help.textContent=!row?'Select a request to use voice.':!data.voiceEnabled?'Voice service is not configured.':!supported?'Open in a browser with microphone support.':row.status==='open'?'Say “I’ll handle this”.':row.status==='taken'?'Say “Mark complete”.':'Try “Next ticket” or “Ticket status”.';
   }
   el('web-groups').hidden=!data.adminId;
   if(!data.adminId)return;
@@ -117,7 +112,7 @@ el('mic').onclick=async()=>{
   if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
   const row=current();
   if(!row || !snapshot?.voiceEnabled || busy)return;
-  const session={language:voiceLanguage.value,phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
+  const session={phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
   const result=el('voice-result');
   result.textContent='';
   result.removeAttribute('data-kind');
@@ -152,7 +147,7 @@ el('mic').onclick=async()=>{
     help.textContent='Checking command…';el('mic').disabled=true;
     const bytes=new Uint8Array(await audio.arrayBuffer());
     let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
-    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),language:session.language,format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
+    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
     if(!res.ok)throw Error('Could not process voice command. Try again.');
     const {action,heard}=await res.json();
     if(!sameTicket(session) || session.cancelled || busy)throw Error('Ticket changed. Please try again.');
@@ -187,7 +182,7 @@ function paint(){
     el('next-card').disabled=index>=data.queue.length-1;
   }
   if(!deviceApp)browserControls(data,row);
-  if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold to speak in English or Indonesian. Say “Ticket status” or “Status tiket”.':'Voice unavailable. Use tap controls.';
+  if(deviceApp)el('voice-help').textContent=data.voiceEnabled?'Hold to speak in English. Say “Ticket status”.':'Voice unavailable. Use tap controls.';
   el('mode').textContent=data.live?'Admin · '+data.moderator:'Practice mode';
   el('sample').hidden=data.live;
   el('add-group').hidden=!data.live;
@@ -260,7 +255,7 @@ async function runVoiceCommand(row,action,heard){
   if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
   if(action==='take' && row.status==='taken'){
     const handler=row.claimant_name || 'A moderator';
-    return handler+' is already handling ticket #'+row.id+'. When the work is done, say “Minta konfirmasi” or “Mark complete”.';
+    return handler+' is already handling ticket #'+row.id+'. When the work is done, say “Mark complete”.';
   }
   if(buttons[row.status]?.[0]!==action)throw Error('Heard “'+(heard || action)+'”. Ticket #'+row.id+' is '+names[row.status]+'. Try “Ticket status”.');
   await send(row.id+'/'+action,true);
