@@ -43,10 +43,20 @@ let voiceHint='', recording=null, processingVoice=false, suppressTapUntil=0;
 let snapshot, selected, busy=false, bridge, lastGlass='', glassId, glassStatus, updating=false;
 function current(){return snapshot?.queue.find(row=>row.id===selected);}
 function item(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+function micCue(row,enabled,readyLabel){
+  if(!enabled)return 'MIC unavailable';
+  return row?'MIC · '+readyLabel:'MIC standby';
+}
 function glassContent(row){
-  return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet';
+  const mic=micCue(row,snapshot?.voiceEnabled,'Hold to speak');
+  return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+' · '+mic+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet\n'+mic;
 }
 let micSession=null;
+function previewMic(){
+  if(!preview)return;
+  const cue=micSession?.phase || micCue(current(),snapshot?.voiceEnabled && navigator.mediaDevices?.getUserMedia && window.MediaRecorder,'Ready');
+  el('glass-mic').textContent=cue;
+}
 function browserControls(data,row){
   const result=el('voice-result');
   const ticketKey=JSON.stringify([data.group,row?.id,row?.status]);
@@ -101,7 +111,7 @@ el('mic').onclick=async()=>{
   if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
   const row=current();
   if(!row || !snapshot?.voiceEnabled || busy)return;
-  const session={group:snapshot.group,id:row.id,status:row.status};
+  const session={phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
   const result=el('voice-result');
   result.textContent='';
   result.removeAttribute('data-kind');
@@ -123,6 +133,7 @@ el('mic').onclick=async()=>{
       recorder.onerror=()=>reject(Error('Recording failed.'));
       recorder.onstop=()=>resolve(new Blob(chunks));
       recorder.start();el('mic-label').textContent='Stop and send';el('mic').dataset.recording='true';el('mic').disabled=false;
+      session.phase='MIC · Listening';previewMic();
       help.textContent='Listening… Speak, then tap Stop and send.';
       timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},8000);
     });
@@ -131,6 +142,7 @@ el('mic').onclick=async()=>{
     if(!audio.size || audio.size>520000)throw Error('Try a shorter command.');
     el('mic').removeAttribute('data-recording');
     el('mic-label').textContent='Checking…';
+    session.phase='MIC · Checking…';previewMic();
     help.textContent='Checking command…';el('mic').disabled=true;
     const bytes=new Uint8Array(await audio.arrayBuffer());
     let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
@@ -152,6 +164,7 @@ document.addEventListener('visibilitychange',()=>{
 function paint(){
   const row=current(), data=snapshot;
   if(preview){
+    previewMic();
     el('glass-sender').textContent=row?'#'+row.id+' · From '+row.name.slice(0,22):'ClosedLoop';
     el('glass-status').textContent=row?names[row.status]:'Standby';
     el('glass-message').textContent=row?row.body.slice(0,105):'No requests yet';
@@ -260,14 +273,17 @@ el('change-group').onclick=()=>{
   location.reload();
 };
 el('sample').onclick=()=>send('sample');
+let glassPending=false;
 async function updateGlass(){
-  if(!bridge || updating)return;
+  if(!bridge)return;
+  if(updating){glassPending=true;return;}
+  glassPending=false;
   const row=current(), content=voiceHint || glassContent(row);
   if(content===lastGlass)return;
   updating=true;
   try {if(!await bridge.textContainerUpgrade({containerID:1,containerName:'request',content}))throw Error();
     lastGlass=content;glassId=row?.id;glassStatus=row?.status;
-  }catch{el('device').textContent='G2 update failed';}finally{updating=false;}
+  }catch{el('device').textContent='G2 update failed';}finally{updating=false;if(glassPending)updateGlass();}
 }
 function hint(text){
   voiceHint=text;updateGlass();
@@ -277,10 +293,13 @@ function startVoice(){
   if(!deviceApp || !row || !snapshot.voiceEnabled || busy || recording || processingVoice || updating || glassId!==row.id || glassStatus!==row.status)return;
   const capture={id:row.id,status:row.status,session:deviceSession,chunks:[],size:0};
   recording=capture;
-  hint('Listening… Release to send');
+  hint('MIC · Opening…');
   capture.open=bridge.audioControl(true).catch(()=>false);
   capture.timer=setTimeout(()=>stopVoice(capture),8000);
-  capture.open.then(ok=>{if(!ok && recording===capture)stopVoice(capture);});
+  capture.open.then(ok=>{
+    if(recording!==capture)return;
+    if(ok)hint('MIC · Listening\nRelease to send'.replace('\n','\\n'));else stopVoice(capture);
+  });
 }
 async function stopVoice(capture){
   if(recording!==capture)return;
@@ -291,7 +310,7 @@ async function stopVoice(capture){
     await bridge.audioControl(false);
     if(capture.cancelled)return;
     if(!opened || capture.size<6400)throw Error('No audio. Hold and speak again.');
-    hint('Checking command…');
+    hint('MIC · Checking command…');
     let binary='';
     for(const chunk of capture.chunks)for(const byte of chunk)binary+=String.fromCharCode(byte);
     const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({pcm:btoa(binary)})});
