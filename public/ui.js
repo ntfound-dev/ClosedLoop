@@ -52,6 +52,10 @@ function glassContent(row){
   return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+' · '+mic+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet\n'+mic;
 }
 let micSession=null;
+const voiceLanguage=el('voice-language');
+try { voiceLanguage.value=localStorage.getItem('closedloop-voice-language') || ''; } catch {}
+voiceLanguage.onchange=()=>{try { localStorage.setItem('closedloop-voice-language',voiceLanguage.value); } catch {}};
+
 function previewMic(){
   if(!preview)return;
   const cue=micSession?.phase || micCue(current(),snapshot?.voiceEnabled && navigator.mediaDevices?.getUserMedia && window.MediaRecorder,'Ready');
@@ -65,6 +69,8 @@ function browserControls(data,row){
     result.dataset.ticket=ticketKey;
   }
   const mic=el('mic'), help=el('voice-help');
+  el('voice-language-label').hidden=!data.live;
+  voiceLanguage.disabled=!!micSession;
   mic.hidden=!data.live;
   if(mic.hidden)return;
   const supported=!!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
@@ -111,7 +117,7 @@ el('mic').onclick=async()=>{
   if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
   const row=current();
   if(!row || !snapshot?.voiceEnabled || busy)return;
-  const session={phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
+  const session={language:voiceLanguage.value,phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
   const result=el('voice-result');
   result.textContent='';
   result.removeAttribute('data-kind');
@@ -121,7 +127,7 @@ el('mic').onclick=async()=>{
   help.textContent='Wait for “Listening” before speaking.';
   let stream,timer;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     if(!sameTicket(session))throw Error('Ticket changed. Please try again.');
     const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
     if(!type)throw Error('Unsupported microphone format.');
@@ -146,7 +152,7 @@ el('mic').onclick=async()=>{
     help.textContent='Checking command…';el('mic').disabled=true;
     const bytes=new Uint8Array(await audio.arrayBuffer());
     let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
-    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
+    const res=await api('voice',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({audio:btoa(binary),language:session.language,format:type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'})});
     if(!res.ok)throw Error('Could not process voice command. Try again.');
     const {action,heard}=await res.json();
     if(!sameTicket(session) || session.cancelled || busy)throw Error('Ticket changed. Please try again.');

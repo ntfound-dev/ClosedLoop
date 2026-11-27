@@ -5,7 +5,7 @@ export function commandFor(text) {
     .replace(/^(?:tolong|please) /,'').replace(/ (?:dong|please)$/,'');
   const single=phrase.replace(/^(.+?)(?: \1)+$/u,'$1');
   const commands={
-    take:['saya tangani','saya yang tangani','saya akan tangani','saya akan menangani ini','saya akan mengurus ini','saya akan menguruskan ini','saya urus ini','ambil tiket','claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','ill handle this','i will handle this'],
+    take:['saya tangani','saya yang tangani','saya akan tangani','saya akan menangani ini','saya akan mengurus ini','saya akan menguruskan ini','saya urus ini','ambil tiket','claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','i handle this','ill handle this','i will handle this'],
     finish:['minta konfirmasi','minta konfirmasi tiket','ask for confirmation','request confirmation','mark complete','mark as complete','mark ticket complete','mark this ticket as complete'],
     next:['berikutnya','berikut nya','selanjutnya','lanjut','tiket berikutnya','kartu berikutnya','next','next card','next ticket','show next ticket','show the next ticket','go to the next ticket'],
     previous:['sebelumnya','sebelum nya','kembali','tiket sebelumnya','kartu sebelumnya','previous','previos','previous card','previous ticket','show previous ticket','show the previous ticket','go back'],
@@ -86,8 +86,8 @@ export async function interpretNavigation(text,env=process.env,request=fetch){
   return navigationIntents.includes(answer)?answer:null;
 }
 
-export async function recognizeCommand(audio,filename,recognize=transcribe,interpret=interpretNavigation) {
-  const heard=(await recognize(audio,filename)).slice(0,160);
+export async function recognizeCommand(audio,filename,recognize=transcribe,interpret=interpretNavigation,language) {
+  const heard=(await recognize(audio,filename,language)).slice(0,160);
   let action=commandFor(heard);
   if(heard && !action){
     const inferred=await interpret(heard).catch(()=>null);

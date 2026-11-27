@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {interpretNavigation,commandFor,wavFromPCM,recognizeCommand} from '../live/voice.js';
+import {readVoiceNote,interpretNavigation,commandFor,wavFromPCM,recognizeCommand} from '../live/voice.js';
 import {webhook} from '../live/groups.js';
 import {openStore} from '../store.js';
 
@@ -83,4 +83,26 @@ test('alternative intent providers use their own credentials and only return nav
     assert.equal(await classify('previous'),'previous');
     assert.equal(await classify('finish'),null);
   }
+});
+
+test('English browser microphone forwards the spoken language and accepts I handle this',async()=>{
+  const heard='I handle this.';
+  const recognize=async(_audio,_filename,language)=>{assert.equal(language,'en');return heard;};
+  const response=await recognizeCommand(Buffer.alloc(0),'command.webm',recognize,async()=>null,'en');
+  assert.deepEqual(response,{heard,action:'take'});
+  assert.notEqual(commandFor("I'm going to go to the next one."),'take');
+});
+
+test('English Telegram tags request transcription in English and preserve the returned words',async t=>{
+  const key=process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY='local-test';
+  t.after(()=>{if(key===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=key;});
+  const text='Desk B is out of entry wristbands. Can someone bring a box?';
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url.startsWith('https://api.telegram.org/file/'))return new Response(new Uint8Array(128));
+    assert.equal(new URL(url).pathname,'/openai/v1/audio/transcriptions');
+    assert.equal(options.body.get('language'),'en');
+    return Response.json({text});
+  });
+  assert.equal(await readVoiceNote({file_id:'voice'},async()=>({file_path:'voice/test.oga'}),'en'),text);
 });

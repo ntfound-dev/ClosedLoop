@@ -91,10 +91,11 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
         health:{receive:'Webhook',send:state.pending?'Processing':'Ready'}});
     }
     if (!device && path==='/api/voice' && req.method==='POST') {
-      const {audio,format}=req.body || {};
+      const {audio,format,language}=req.body || {};
+      if(language!=null && !['','en','id'].includes(language))return json(400,{error:'Unsupported spoken language.'});
       if (!['webm','m4a','ogg'].includes(format) || typeof audio!=='string' || !audio.length || audio.length>700000)
         return json(400,{error:'Invalid microphone recording.'});
-      return json(200,await recognizeCommand(Buffer.from(audio,'base64'),'command.'+format));
+      return json(200,await recognizeCommand(Buffer.from(audio,'base64'),'command.'+format,undefined,undefined,language));
     }
     if (device && path==='/api/voice' && req.method==='POST') {
       const encoded=req.body?.pcm;
