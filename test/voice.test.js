@@ -99,10 +99,11 @@ test('English Telegram tags request transcription in English and preserve the re
   t.after(()=>{if(key===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=key;});
   const text='Desk B is out of entry wristbands. Can someone bring a box?';
   t.mock.method(globalThis,'fetch',async(url,options)=>{
-    if(url.startsWith('https://api.telegram.org/file/'))return new Response(new Uint8Array(128));
+    if(String(url).startsWith('https://api.telegram.org/file/'))return new Response(new Uint8Array(128));
     if(new URL(url).pathname.endsWith('/chat/completions'))return Response.json({choices:[]});
     assert.equal(new URL(url).pathname,'/openai/v1/audio/transcriptions');
     assert.equal(options.body.get('language'),'en');
+    assert.equal(options.body.get('model'),'whisper-large-v3');
     return Response.json({text});
   });
   assert.equal(await recognizeCommand(Buffer.alloc(16),'command.wav').then(r=>r.heard),text);

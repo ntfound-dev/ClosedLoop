@@ -60,7 +60,7 @@ The account configured in MODERATOR_ID handles /paysupport. Keep a private bot c
 
 ## Voice transcription
 
-Set `GROQ_API_KEY` in the ClosedLoop Vercel project's Production environment and redeploy. Both voice workflows send the selected audio clip to Groq Whisper large-v3-turbo. Notify group members before tagging voice notes. ClosedLoop saves ticket text and the original Telegram message reference; audio is held in memory while processing. On a paired G2 with an authorized session, moderators can check status and browse any displayed ticket by voice, including resolved tickets. Taking a request requires an open ticket. Asking for confirmation requires an in-progress ticket. See the [English commands](g2.md#speak-a-moderator-action). Plain text and tap actions work without the key. See [Groq audio documentation](https://console.groq.com/docs/speech-to-text).
+Set `GROQ_API_KEY` in the ClosedLoop Vercel project's Production environment and redeploy. Both voice workflows send the selected audio clip to Groq through its official Node SDK using the English language setting and the full Whisper large-v3 model. Notify group members before tagging voice notes. ClosedLoop saves ticket text and the original Telegram message reference; audio is held in memory while processing. On a paired G2 with an authorized session, moderators can check status and browse any displayed ticket by voice, including resolved tickets. Taking a request requires an open ticket. Asking for confirmation requires an in-progress ticket. See the [English commands](g2.md#speak-a-moderator-action). Plain text and tap actions work without the key. See [Groq audio documentation](https://console.groq.com/docs/speech-to-text).
 
 ### Voice intent provider
 

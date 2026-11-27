@@ -1,3 +1,4 @@
+import Groq from 'groq-sdk';
 import {cfg} from './config.js';
 
 export function commandFor(text) {
@@ -29,14 +30,14 @@ export function wavFromPCM(pcm) {
 
 export async function transcribe(audio,filename) {
   if (!process.env.GROQ_API_KEY) throw Error('Voice transcription is not configured.');
-  const form=new FormData();
-  form.set('model','whisper-large-v3-turbo'); form.set('response_format','verbose_json');
-  form.set('language','en');
-  form.set('file',new Blob([audio]),filename);
-  const res=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
-    method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY},body:form,signal:AbortSignal.timeout(20000)});
-  if (!res.ok) throw Error('Transcription provider unavailable.');
-  const data=await res.json();
+  const client=new Groq({apiKey:process.env.GROQ_API_KEY,timeout:20000,maxRetries:0});
+  const data=await client.audio.transcriptions.create({
+    file:new File([audio],filename),
+    model:'whisper-large-v3',
+    language:'en',
+    temperature:0,
+    response_format:'verbose_json'
+  });
   if (data.segments?.length && data.segments.every(s=>s.no_speech_prob>0.6)) return '';
   return (data.text || '').trim();
 }
