@@ -109,3 +109,22 @@ test('English Telegram tags request transcription in English and preserve the re
   assert.equal(await recognizeCommand(Buffer.alloc(16),'command.wav').then(r=>r.heard),text);
   assert.equal(await readVoiceNote({file_id:'voice'},async()=>({file_path:'voice/test.oga'})),text);
 });
+
+test('uncertain commands and contradictory directions do not trigger a guessed action',async t=>{
+  const infer=async()=>{throw Error('The classifier should not be used');};
+  for(const phrase of ["I'm going to go to the next one.",'Show the next and previous tickets',"Please don't go back"]){
+    let calls=0;
+    const result=await recognizeCommand(Buffer.alloc(1),'sample.webm',async()=>phrase,async()=>{calls++;return 'next';});
+    assert.equal(calls,0);
+    assert.equal(result.action,null);
+  }
+  const saved=process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY='test';
+  t.after(()=>{if(saved===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=saved;});
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.body.get('language'),'en');
+    assert.ok(options.body.get('prompt'));
+    return Response.json({text:'Next ticket',segments:[{no_speech_prob:0.2,avg_logprob:-1.5}]});
+  });
+  assert.deepEqual(await recognizeCommand(Buffer.alloc(4),'command.wav',undefined,infer),{heard:'',action:null});
+});

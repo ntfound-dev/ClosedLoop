@@ -67,6 +67,7 @@ def check():
             expect(page.locator("#ticket-detail")).to_be_visible()
             page.route("**/api/voice", lambda route: route.fulfill(json={"action":"status"}))
             page.locator("#mic").click()
+            expect(page.locator("#mic-level")).to_be_visible()
             page.get_by_role("button", name="Stop and send").click(delay=300)
             result = page.locator(".voice-controls #voice-result")
             expect(result).to_have_text("Ticket #1 · Resolved")

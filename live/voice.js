@@ -6,7 +6,7 @@ export function commandFor(text) {
     .replace(/^(?:please) /,'').replace(/ (?:please)$/,'');
   const single=phrase.replace(/^(.+?)(?: \1)+$/u,'$1');
   const commands={
-    take:['claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','i handle this','ill handle this','i will handle this'],
+    take:['claim request','take request','claim','claim ticket','claim this ticket','claim this request','take this request','i handle this','ill handle this','i will handle this',"ill take it","ill take this one","i can handle this","i can take this","im on it","i got this","ill handle it"],
     finish:['ask for confirmation','request confirmation','mark complete','mark as complete','mark ticket complete','mark this ticket as complete'],
     next:['next','next card','next ticket','show next ticket','show the next ticket','go to the next ticket'],
     previous:['previous','previos','previous card','previous ticket','show previous ticket','show the previous ticket','go back'],
@@ -28,7 +28,7 @@ export function wavFromPCM(pcm) {
   return Buffer.concat([h,pcm]);
 }
 
-export async function transcribe(audio,filename) {
+export async function transcribe(audio,filename,purpose='note') {
   if (!process.env.GROQ_API_KEY) throw Error('Voice transcription is not configured.');
   const client=new Groq({apiKey:process.env.GROQ_API_KEY,timeout:20000,maxRetries:0});
   const data=await client.audio.transcriptions.create({
@@ -36,9 +36,11 @@ export async function transcribe(audio,filename) {
     model:'whisper-large-v3',
     language:'en',
     temperature:0,
+    ...(purpose==='command'?{prompt:'An English-speaking event coordinator is using a ticket inbox. Vocabulary: ticket, claim, handle, status, next, previous, confirmation.'}:{}),
     response_format:'verbose_json'
   });
   if (data.segments?.length && data.segments.every(s=>s.no_speech_prob>0.6)) return '';
+  if (purpose==='command' && data.segments?.some(s=>s.avg_logprob < -1 || s.no_speech_prob > 0.85))return '';
   return (data.text || '').trim();
 }
 
@@ -88,9 +90,15 @@ export async function interpretNavigation(text,env=process.env,request=fetch){
 }
 
 export async function recognizeCommand(audio,filename,recognize=transcribe,interpret=interpretNavigation) {
-  const heard=(await recognize(audio,filename)).slice(0,160);
+  const heard=(await recognize(audio,filename,'command')).slice(0,160);
   let action=commandFor(heard);
-  if(heard && !action){
+  // Only explicit requests can use model-inferred navigation. Descriptions of
+  // future plans and contradictory directions must leave the current card in place.
+  const words=heard.toLowerCase().replace(/[’']/g,'');
+  const conflict=/\b(?:dont|not|never|instead|except)\b/.test(words) ||
+    (/\b(?:next|newer|forward)\b/.test(words) && /\b(?:previous|older|back)\b/.test(words));
+  const request=/^(?:(?:please|hey)[ ,]+)*(?:(?:could|can|would) you\b|(?:show|open|go|move|bring|check|tell|whats|what is|how is|switch|display|read|skip)\b)/.test(words);
+  if(!action && request && !conflict){
     const inferred=await interpret(heard).catch(()=>null);
     if(navigationIntents.includes(inferred))action=inferred;
   }

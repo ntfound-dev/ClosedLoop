@@ -52,6 +52,40 @@ function glassContent(row){
   return row?'#'+row.id+'  '+row.name.slice(0,22)+'\n'+row.body.slice(0,105)+'\n'+names[row.status]+' · '+mic+'\n'+(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'ClosedLoop\nNo requests yet\n'+mic;
 }
 let micSession=null;
+async function listMicrophones(session){
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  if(micSession!==session)return;
+  const inputs=devices.filter(d=>d.kind==='audioinput' && d.deviceId && d.deviceId!=='default' && d.deviceId!=='communications');
+  const picker=el('mic-input'), selected=picker.value;
+  picker.replaceChildren(new Option('System default',''),...inputs.map((d,i)=>new Option(d.label || 'Microphone '+(i+1),d.deviceId)));
+  if(inputs.some(d=>d.deviceId===selected))picker.value=selected;
+  el('mic-input-choice').hidden=inputs.length<2;
+}
+function watchInput(stream){
+  const Audio=window.AudioContext || window.webkitAudioContext;
+  if(!Audio)return;
+  const context=new Audio();
+  const source=context.createMediaStreamSource(stream), analyser=context.createAnalyser();
+  analyser.fftSize=1024;
+  source.connect(analyser);
+  const samples=new Float32Array(analyser.fftSize), level=el('mic-meter');
+  let observed=0, peak=0;
+  const tick=setInterval(()=>{
+    if(context.state!=='running')return;
+    analyser.getFloatTimeDomainData(samples);
+    let sum=0;
+    for(const sample of samples)sum+=sample*sample;
+    const rms=Math.sqrt(sum/samples.length);
+    peak=Math.max(peak,rms);observed++;
+    level.value=Math.min(1,Math.log1p(100*rms)/Math.log(16));
+  },65);
+  context.resume().catch(()=>{});
+  el('mic-level').hidden=false;
+  return {
+    silent:()=>observed>=6 && peak<0.00008,
+    close(){clearInterval(tick);source.disconnect();analyser.disconnect();context.close().catch(()=>{});el('mic-level').hidden=true;level.value=0;}
+  };
+}
 
 function previewMic(){
   if(!preview)return;
@@ -109,7 +143,7 @@ function sameTicket(s){
   return !document.hidden && snapshot?.group===s.group && current()?.id===s.id && current()?.status===s.status;
 }
 el('mic').onclick=async()=>{
-  if(micSession){if(micSession.recorder?.state==='recording')micSession.recorder.stop();return;}
+  if(micSession){micSession.stop?.();return;}
   const row=current();
   if(!row || !snapshot?.voiceEnabled || busy)return;
   const session={phase:'MIC · Opening…',group:snapshot.group,id:row.id,status:row.status};
@@ -120,26 +154,37 @@ el('mic').onclick=async()=>{
   const help=el('voice-help');
   el('mic-label').textContent='Opening microphone…';
   help.textContent='Wait for “Listening” before speaking.';
-  let stream,timer;
+  let stream,timer,tail,meter;
+  const picker=el('mic-input');picker.disabled=true;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:{ideal:1},echoCancellation:true,noiseSuppression:true,autoGainControl:true,...(picker.value?{deviceId:{ideal:picker.value}}:{})}});
+    if(navigator.mediaDevices.enumerateDevices)listMicrophones(session).catch(()=>{});
     if(!sameTicket(session))throw Error('Ticket changed. Please try again.');
     const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
     if(!type)throw Error('Unsupported microphone format.');
-    const recorder=new MediaRecorder(stream,{mimeType:type});
+    const recorder=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:64000});
     session.recorder=recorder;
     const chunks=[];
     const audio=await new Promise((resolve,reject)=>{
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       recorder.onerror=()=>reject(Error('Recording failed.'));
       recorder.onstop=()=>resolve(new Blob(chunks));
-      recorder.start();el('mic-label').textContent='Stop and send';el('mic').dataset.recording='true';el('mic').disabled=false;
+      session.stop=()=>{
+        if(recorder.state!=='recording' || tail)return;
+        el('mic').disabled=true;
+        tail=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},200);
+      };
+      recorder.start();
+      try{meter=watchInput(stream);}catch{/* The recorder also works without a level meter. */}
+      el('mic-label').textContent='Stop and send';el('mic').dataset.recording='true';el('mic').disabled=false;
       session.phase='MIC · Listening';previewMic();
-      help.textContent='Listening… Speak, then tap Stop and send.';
+      help.textContent='Listening on '+(stream.getAudioTracks()[0]?.label || 'your microphone')+'.';
       timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},8000);
     });
     stream.getTracks().forEach(t=>t.stop());
     if(!sameTicket(session) || session.cancelled)throw Error('Recording cancelled.');
+    if(meter?.silent())throw Error('No microphone signal. Check the selected input or unmute it.');
+    meter?.close();meter=null;
     if(!audio.size || audio.size>520000)throw Error('Try a shorter command.');
     el('mic').removeAttribute('data-recording');
     el('mic-label').textContent='Checking…';
@@ -157,7 +202,7 @@ el('mic').onclick=async()=>{
     if(!sameTicket(session))return;
     result.dataset.kind='error';
     result.textContent=err.name==='NotFoundError'?'No microphone found. Use the ticket controls or open the inbox on your phone.':err.name==='NotAllowedError'?'Allow microphone access in browser settings.':err.message;}
-  finally{clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());micSession=null;if(snapshot)paint();}
+  finally{clearTimeout(tail);clearTimeout(timer);meter?.close();picker.disabled=false;stream?.getTracks().forEach(t=>t.stop());micSession=null;if(snapshot)paint();}
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden && micSession){micSession.cancelled=true;if(micSession.recorder?.state==='recording')micSession.recorder.stop();}
@@ -266,7 +311,7 @@ async function runVoiceCommand(row,action,heard){
     stepCard(action==='next'?1:-1);
     return current()?.id===row.id?(action==='next'?'Already at the newest ticket.':'Already at the oldest ticket.'):'Showing ticket #'+current().id+'.';
   }
-  if(!action)throw Error(heard?'Heard “'+heard+'”. Try one command at a time.':'No speech recognized. Tap the microphone and try again.');
+  if(!action)throw Error(heard?'Heard “'+heard+'”. No action taken.':'Speech was unclear. Check the input level and try again.');
   if(action==='take' && row.status==='taken'){
     const handler=row.claimant_name || 'A moderator';
     return handler+' is already handling ticket #'+row.id+'. When the work is done, say “Mark complete”.';
@@ -309,20 +354,21 @@ function startVoice(){
   const capture={id:row.id,status:row.status,session:deviceSession,chunks:[],size:0};
   recording=capture;
   hint('MIC · Opening…');
-  capture.open=bridge.audioControl(true).catch(()=>false);
+  capture.open=bridge.audioControl(true,'glasses').catch(()=>false);
   capture.timer=setTimeout(()=>stopVoice(capture),8000);
   capture.open.then(ok=>{
     if(recording!==capture)return;
-    if(ok)hint('MIC · Listening\nRelease to send'.replace('\n','\\n'));else stopVoice(capture);
+    if(ok)hint('MIC · Listening\nRelease to send');else stopVoice(capture);
   });
 }
 async function stopVoice(capture){
-  if(recording!==capture)return;
-  recording=null;processingVoice=true;clearTimeout(capture.timer);
+  if(recording!==capture || capture.closing)return;
+  capture.closing=true;processingVoice=true;clearTimeout(capture.timer);
   let notice='';
   try {
     const opened=await capture.open;
     await bridge.audioControl(false);
+    recording=null;
     if(capture.cancelled)return;
     if(!opened || capture.size<6400)throw Error('No audio. Hold and speak again.');
     hint('MIC · Checking command…');
@@ -336,7 +382,7 @@ async function stopVoice(capture){
     notice=await runVoiceCommand(row,action,heard);
   }catch(e){notice=e.message;}
   finally{
-    processingVoice=false;suppressTapUntil=Date.now()+450;hint(notice);
+    recording=null;processingVoice=false;suppressTapUntil=Date.now()+450;hint(notice);
     if(notice)setTimeout(()=>{if(voiceHint===notice)hint('');},1800);
   }
 }

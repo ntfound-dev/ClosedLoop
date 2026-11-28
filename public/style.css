@@ -165,3 +165,6 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 .connection-list dd,.connection-list #device {margin:0;padding:0;color:#234e43;background:transparent;font:600 12px/1.5 Manrope,system-ui,sans-serif}
 #main {padding-bottom:clamp(18px,4vw,40px)}
 #error:empty {margin:0}
+
+#mic-level,#mic-input-choice{display:flex;align-items:center;gap:.6rem;font-size:.8rem;color:var(--muted);max-width:100%}
+#mic-input{max-width:100%;min-width:0}#mic-meter{width:7rem;accent-color:var(--accent)}
