@@ -218,16 +218,29 @@ function paint(){
   el('health').textContent=data.live?'':'Practice mode · You can confirm a resolution as the requester.';
   updateGlass();
 }
-async function refresh(){
+async function refresh(expected){
   const res=deviceApp && !deviceSession ? {status:401} : await api('state');if(res.status===401){
     if (deviceApp) rememberDevice(null);
+    else if(!expected && !location.hash.startsWith('#login=')){
+      let group;
+      try{group=localStorage.getItem('closedloop-last-group');}catch{}
+      if(group && /^-[1-9]\d{0,15}$/.test(group)){
+        showGroupRecovery(group);
+        el('login-error').textContent='Sign in again to open your group inbox.';
+      }
+    }
     snapshot=null; selected=null; el('main').hidden=true; el('signin').hidden=false;
     el('mode').textContent='Moderator access'; updateGlass(); return;
   }
   if(!res.ok)throw Error('Could not load the queue');
+  const next=await res.json();
+  if(expected && (next.group!==expected.group || next.adminId!==expected.user))return false;
   el('main').hidden=false; el('signin').hidden=true;
   const previous=snapshot;
-  snapshot=await res.json();
+  snapshot=next;
+  if(!deviceApp && next.adminId && next.group){
+    try{localStorage.setItem('closedloop-last-group',next.group);}catch{}
+  }
   snapshot.queue.sort((a,b)=>a.id-b.id);
   if (current()?.status==='done' && previous) {
     const next=snapshot.queue.find(r=>r.status==='taken' && previous.queue.some(old=>old.id===r.id && old.status==='waiting'))
@@ -236,6 +249,7 @@ async function refresh(){
   }
   if(!current())selected=snapshot.queue.findLast(r=>r.status==='open')?.id ?? snapshot.queue.at(-1)?.id;
   paint();
+  return true;
 }
 async function send(path,voice=false){
   if(busy)return;busy=true;el('act').disabled=true;
@@ -362,16 +376,55 @@ async function connect(){
   });
 }
 async function poll(){const warning='Could not refresh the inbox. Retrying…';try{await refresh();if(el('error').textContent===warning)el('error').textContent='';}catch{el('error').textContent=warning;}setTimeout(poll,snapshot?.live ? 10000 : 5000);}
+function showGroupRecovery(group){
+  el('welcome-title').textContent='Open your group inbox';
+  el('welcome-setup').hidden=true;
+  el('login-renew').href='https://t.me/ClosedLoopDemo_bot?start=inbox_'+group.slice(1);
+  el('login-renew').hidden=false;
+}
 async function start(){
   const token=new URLSearchParams(location.hash.slice(1)).get('login');
-  if(token && !deviceApp){
-    history.replaceState(null,'',location.pathname+location.search);
-    try {
-      const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({token})});
-      if(!res.ok)throw Error();
-    }catch{el('login-error').textContent='Sign-in failed. Open the bot for a fresh link.';}
+  if(!token || deviceApp){poll();return;}
+  const parts=/^(-[1-9]\d{0,15})\.([1-9]\d*)\.\d+\.[a-f0-9]{64}$/.exec(token);
+  const expected=parts && {group:parts[1],user:parts[2]};
+  const retry=el('login-retry'), renew=el('login-renew'), message=el('login-error');
+  // Only this fixed Telegram destination uses the group hint. The API authenticates every request.
+  el('signin').hidden=false;
+  el('welcome-setup').hidden=true;
+  el('welcome-title').textContent='Open your group inbox';
+  el('mode').textContent='Moderator access';
+  async function exchange(){
+    retry.hidden=true;renew.hidden=true;
+    message.textContent='Opening your inbox…';
+    try{
+      const res=await api('login',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({token})});
+      if(res.status>=500 || res.status===429)throw Error();
+      if(res.ok || (res.status===401 && expected)){
+        // A lost response or a reopened private link can arrive after the cookie was set.
+        if(await refresh(expected)){
+          history.replaceState(null,'',location.pathname+location.search);
+          message.textContent='';el('welcome-setup').hidden=false;
+          setTimeout(poll,10000);return;
+        }
+        if(res.ok){
+          message.textContent='The browser did not retain the session. Open a new private inbox link in a browser that allows cookies.';
+          if(expected)showGroupRecovery(expected.group);
+          else el('welcome-setup').hidden=false;
+          history.replaceState(null,'',location.pathname+location.search);return;
+        }
+      }
+      const result=await res.json();
+      message.textContent=result.error || 'Request a new link from your group.';
+      if(expected)showGroupRecovery(expected.group);
+      else el('welcome-setup').hidden=false;
+      history.replaceState(null,'',location.pathname+location.search);
+    }catch{
+      message.textContent='The inbox could not be reached. Retry this link.';
+      retry.hidden=false;
+    }
   }
-  poll();
+  retry.onclick=exchange;
+  await exchange();
 }
 if(deviceApp) el('pair-form').onsubmit=async event=>{
   event.preventDefault();

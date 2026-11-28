@@ -25,12 +25,16 @@ test('web login grants can establish exactly one session',async()=>{
   const store=openStore(':memory:');
   const token=ticketToken('login',300000,{chat:'-101',user:'7'});
   const io={archive:async(chat,work)=>work(store),telegramCall:async()=>[{status:'creator',user:{id:7}}]};
-  async function login(){
+  async function login(grant=token){
     const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(){}};
-    await serve({method:'POST',url:'/api/login',body:{token},headers:{origin,'x-closedloop':'1'}},res,io);
+    await serve({method:'POST',url:'/api/login',body:{token:grant},headers:{origin,'x-closedloop':'1'}},res,io);
     return res;
   }
   try{
+    const expired=ticketToken('login',-1000,{chat:'-101',user:'7'});
+    assert.equal((await login(expired)).code,401);
+    const unauthorized=ticketToken('login',300000,{chat:'-101',user:'8'});
+    assert.equal((await login(unauthorized)).code,403);
     const first=await login();
     assert.equal(first.code,200);
     assert.ok(first.headers['Set-Cookie']);

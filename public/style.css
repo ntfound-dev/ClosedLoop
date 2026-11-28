@@ -125,7 +125,7 @@ h1{font-size:32px}.metrics{background:transparent;color:var(--ink);border-block:
 .welcome-return strong { font-weight: 750; }
 .welcome-return p { margin: 4px 0 0; }
 .welcome-return code { color: #21544c; font-size: .94em; overflow-wrap: anywhere; }
-.welcome-body #login-error:not(:empty) { margin-top: 12px; color: #8c352e; }
+.welcome-body #login-error:not(:empty) { margin-block: 8px 14px; color: #8c352e; }
 
 @media (max-width: 720px) {
   #main {font-size:14px;line-height:1.45}

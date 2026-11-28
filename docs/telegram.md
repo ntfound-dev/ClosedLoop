@@ -14,7 +14,7 @@ Choose a group where you can add the bot. The hosted service runs on Vercel, so 
 
 The bot edits its status message in place and removes all action buttons when the requester confirms. Ticket history stays available in the inbox. Messages sent before this change keep their original layout. Edits may require the requester to revisit the original thread to see the current action.
 
-Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The private web link can be redeemed once and expires after five minutes. Request a fresh link to sign in on another device. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
+Each group has its own tickets. Multiple current admins can handle them. To open the web inbox, send `/inbox@ClosedLoopDemo_bot` in the group, tap **Open group inbox**, press **Start** in the private chat and follow the private inbox link. The private web link can be redeemed once and expires after five minutes. Reopening a link in the same browser returns you to the inbox while the matching admin session is active. If the service is temporarily unavailable, use **Retry sign-in**. For an expired or used link without a matching session, choose **Get a new link in Telegram** and press **Start** in the private chat. Request a fresh link to sign in on another device. The session lasts up to eight hours and checks admin membership on each request. To switch groups, open the inbox from the other group's chat.
 
 ## Shared group credits
 

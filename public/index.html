@@ -5,10 +5,13 @@
     <h1 id="welcome-title">Your event team,<br><em>on the move.</em></h1>
   </div>
   <div class="welcome-body">
-    <p>See Telegram requests on Even G2. Take a request, send help, and let the volunteer confirm it arrived.</p>
+    <div id="welcome-setup"><p>See Telegram requests on Even G2. Take a request, send help, and let the volunteer confirm it arrived.</p>
     <a class="install" href="https://t.me/ClosedLoopDemo_bot?startgroup=setup">Add ClosedLoop to Telegram <span aria-hidden="true">↗</span></a>
     <div class="welcome-return"><strong>Already connected?</strong><p>Send <code>/inbox@ClosedLoopDemo_bot</code> in your group.</p></div>
+    </div>
     <p id="login-error" role="alert"></p>
+    <button id="login-retry" type="button" hidden>Retry sign-in</button>
+    <a id="login-renew" class="install" hidden>Get a new link in Telegram ↗</a>
   </div>
 </section><main id="main" hidden>
   <div class="heading"><h1 id="page-title">Who needs help?</h1><a id="view-switch" href="?view=g2">Open G2 preview</a><button id="sample" hidden>+ Add sample request</button></div>

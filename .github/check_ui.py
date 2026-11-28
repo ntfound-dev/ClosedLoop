@@ -102,6 +102,29 @@ def check():
                 expect(page.locator("#state")).to_contain_text("Resolved", timeout=20000)
             assert not errors, errors
             page.close()
+        # A temporary login failure keeps the grant. Replaying a spent grant may
+        # resume only an already authenticated session for this user and group.
+        page = browser.new_page(viewport={"width": 390, "height": 840})
+        grant = "-101.7.9999999999999." + "a" * 64
+        url = f"http://127.0.0.1:{server.server_port}/#login={grant}"
+        page.route("**/api/login", lambda route: route.fulfill(status=503, json={}))
+        page.goto(url)
+        expect(page.get_by_role("button", name="Retry sign-in")).to_be_visible()
+        assert "#login=" in page.url
+        page.unroute("**/api/login")
+        page.route("**/api/login", lambda route: route.fulfill(status=401, json={"error":"This sign-in link has already been used."}))
+        state = {"group":"-102", "adminId":"7", "live":True, "moderator":"Alex", "queue":[], "health":{"receive":"Webhook","send":"Ready"}}
+        page.route("**/api/state", lambda route: route.fulfill(json=state))
+        page.get_by_role("button", name="Retry sign-in").click()
+        expect(page.locator("#login-renew")).to_have_attribute("href", "https://t.me/ClosedLoopDemo_bot?start=inbox_101")
+        expect(page.locator("#main")).to_be_hidden()
+        assert "#login=" not in page.url
+        state["group"] = "-101"
+        page.goto("about:blank")
+        page.goto(url)
+        expect(page.locator("#main")).to_be_visible()
+        assert "#login=" not in page.url
+        page.close()
         context = browser.new_context()
         url = f"http://127.0.0.1:{server.server_port}/g2/index.html"
         context.route("**/api/g2/pair", lambda route: route.fulfill(json={"token":"test-session"}))

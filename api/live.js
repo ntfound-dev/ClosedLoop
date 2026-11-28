@@ -60,8 +60,9 @@ export async function serve(req,res,{archive,deliver,telegramCall}) {
     }
     if (!device && path==='/api/login' && req.method==='POST') {
       const identity=sessionIdentity('login',req.body?.token);
-      if (!identity || !await groupAdmin(identity,telegramCall)) return json(401,{error:'Request a fresh sign-in link.'});
-      if (!await consumeGrant(archive,identity.chat,req.body.token)) return json(401,{error:'Request a fresh sign-in link.'});
+      if (!identity) return json(401,{error:'This sign-in link has expired or is invalid.'});
+      if (!await groupAdmin(identity,telegramCall)) return json(403,{error:'Only a current Telegram admin can open this group inbox.'});
+      if (!await consumeGrant(archive,identity.chat,req.body.token)) return json(401,{error:'This sign-in link has already been used.'});
       res.setHeader('Set-Cookie','__Host-closedloop='+ticketToken('session',8*3600_000,identity)+'; Max-Age=28800; Path=/; HttpOnly; Secure; SameSite=Strict');
       return json(200,{ok:true});
     }
