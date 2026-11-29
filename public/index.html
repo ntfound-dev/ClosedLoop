@@ -24,14 +24,15 @@
   <details id="group-settings"><summary>Telegram group</summary>
     <div class="group-card">
       <div id="web-groups" hidden>
-        <label for="group-picker">Group inbox</label>
-        <select id="group-picker" aria-describedby="group-hint"></select>
-        <p id="group-hint">To switch here, first open the inbox from <code>/inbox</code> in the other group.</p>
+        <div class="group-section-heading"><div><span class="group-kicker">WORKSPACE</span><h2 id="group-picker-label">Your groups</h2></div><span id="group-total" class="group-total"></span></div>
+        <div id="group-picker" role="group" aria-labelledby="group-picker-label" aria-describedby="group-hint"></div>
+        <p id="group-hint">To connect another group, send <code>/inbox</code> there and open its private link.</p>
+        <p id="group-switch-error" role="alert" hidden></p>
         <div class="group-members"><strong>People on tickets</strong><span id="group-people"></span></div>
       </div>
-      <a id="add-group" href="https://t.me/ClosedLoopDemo_bot?startgroup=setup" hidden>Add bot to another group ↗</a>
+      <a id="add-group" href="https://t.me/ClosedLoopDemo_bot?startgroup=setup" hidden><span class="group-add-icon" aria-hidden="true">+</span><span>Add bot to another group</span><span class="group-add-arrow" aria-hidden="true">↗</span></a>
       <button id="change-group" type="button" hidden>Disconnect G2 or switch group</button>
-      <dl class="connection-list">
+      <div class="connection-heading">Connection details</div><dl class="connection-list">
         <div><dt>Display</dt><dd id="device">Browser preview</dd></div>
         <div id="receive-row" hidden><dt>Telegram requests</dt><dd id="receive-state"></dd></div>
         <div id="delivery-row" hidden><dt>Bot replies</dt><dd id="delivery-state"></dd></div>

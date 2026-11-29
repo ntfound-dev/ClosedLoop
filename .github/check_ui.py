@@ -43,7 +43,8 @@ def check():
                 expect(page.locator("#tickets")).to_be_hidden()
                 expect(page.locator("#confirm")).to_be_hidden()
                 expect(page.locator("#mic")).to_be_visible()
-                assert page.locator("#group-picker option:checked").text_content() == "team"
+                expect(page.locator("#group-picker button[aria-pressed=true] .group-name")).to_have_text("team")
+                expect(page.locator("#group-picker select")).to_have_count(0)
                 assert "Member" in page.locator("#group-people").text_content()
                 if status == "open":
                     page.locator("#group-settings summary").click()

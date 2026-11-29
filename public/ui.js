@@ -115,23 +115,48 @@ function browserControls(data,row){
   }catch{}
   const picker=el('group-picker');
   const labels=groups.map(g=>g===data.group && data.groupTitle || titles[g] || 'Group '+g);
-  const signature=JSON.stringify([groups,labels]);
+  const signature=JSON.stringify([groups,labels,data.group]);
   if(picker.dataset.groups!==signature){
-    picker.replaceChildren(...groups.map((g,i)=>new Option(labels[i],g)));
+    picker.replaceChildren(...groups.map((g,i)=>{
+      const active=g===data.group;
+      const b=item('button','');b.type='button';b.className='group-option';b.dataset.group=g;
+      b.setAttribute('aria-pressed',String(active));
+      const avatar=item('span',Array.from(labels[i].trim())[0]?.toUpperCase() || 'G');avatar.className='group-avatar';avatar.setAttribute('aria-hidden','true');
+      const copy=item('span','');copy.className='group-option-copy';
+      const name=item('strong',labels[i]);name.className='group-name';
+      const subtitle=item('small',active?'Current workspace':'Switch workspace');subtitle.className='group-subtitle';
+      copy.append(name,subtitle);
+      const end=item('span',active?'Active':'›');end.className=active?'group-active':'group-arrow';end.setAttribute('aria-hidden','true');
+      b.append(avatar,copy,end);
+      b.onclick=()=>{if(!active)switchWorkspace(g);};
+      return b;
+    }));
     picker.dataset.groups=signature;
   }
-  picker.value=data.group;
+  el('group-total').textContent=groups.length+' connected';
+  for(const button of picker.querySelectorAll('button'))button.disabled=!!micSession || busy || switchingWorkspace;
   const people=[...new Set(data.queue.flatMap(r=>[r.name,r.claimant_name]).filter(Boolean))];
   el('group-people').textContent=people.length?people.join(', '):'No ticket participants yet.';
-  picker.disabled=!!micSession || busy || groups.length<2;
 }
-el('group-picker').onchange=async e=>{
+let switchingWorkspace=false;
+async function switchWorkspace(group){
+  if(switchingWorkspace || micSession || busy || group===snapshot?.group)return;
+  const error=el('group-switch-error');error.hidden=true;error.textContent='';
+  switchingWorkspace=true;
+  el('group-picker').setAttribute('aria-busy','true');
+  for(const button of el('group-picker').querySelectorAll('button'))button.disabled=true;
+  const pending=Array.from(el('group-picker').querySelectorAll('button')).find(b=>b.dataset.group===group);
+  if(pending)pending.querySelector('.group-subtitle').textContent='Connecting…';
   try{
-    const res=await api('switch',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({group:e.target.value})});
+    const res=await api('switch',{method:'POST',headers:{'Content-Type':'application/json','X-ClosedLoop':'1'},body:JSON.stringify({group})});
     if(!res.ok)throw Error('Could not switch groups. Open /inbox in that group.');
     location.reload();
-  }catch(err){el('error').textContent=err.message;if(snapshot)paint();}
-};
+  }catch(err){
+    error.textContent=err.message;error.hidden=false;
+    switchingWorkspace=false;el('group-picker').removeAttribute('aria-busy');
+    delete el('group-picker').dataset.groups;if(snapshot)paint();
+  }
+}
 function sameTicket(s){
   return !document.hidden && snapshot?.group===s.group && current()?.id===s.id && current()?.status===s.status;
 }
