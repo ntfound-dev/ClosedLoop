@@ -1,15 +1,17 @@
 # Hackathon walkthrough
 
-## What to show in the submission video
+## Recorded demonstration
 
-Use the Even Hub simulator or a paired G2 and a consenting test group with fictional request text. Keep the G2 display and the original Telegram thread visible side by side.
+The team used two smartphones, a Telegram group and the production ClosedLoop backend for the DoraHacks recording. The volunteer used Telegram on one phone. The coordinator used the G2 browser preview on the other.
 
-| Time | Action and visible result |
+| In the recording | Result |
 | --- | --- |
-| 0:00–0:30 | A volunteer asks for wristbands at desk B in Telegram. Show their request appearing as a single card on G2. |
-| 0:30–1:00 | Hold the touchpad, say **“I’ll handle this”**, then release. A single tap also claims the card. Show the claimant’s name on the original bot reply. |
-| 1:00–1:45 | Deliver the wristbands to desk B and tap to mark the work complete on G2. Show the card waiting for the requester's confirmation. |
-| 1:45–2:15 | The requester selects **Yes, I got help** in Telegram. Show the card changing to **Resolved** on G2. |
+| The volunteer sends a voice note asking for wristbands at Desk B and replies to it with `/tag`. | ClosedLoop transcribes the note and creates a ticket. |
+| The coordinator says **“I’ll handle this.”** | The coordinator claims the ticket and the Telegram group can see who is bringing help. |
+| The coordinator says **“Mark complete.”** | The ticket waits for confirmation from the volunteer. |
+| The volunteer taps **Yes, I got help** in Telegram. | The ticket reaches **Resolved** and the handoff appears in its history. |
+
+[Verification record and hardware test status](verification.md)
 
 ## Hackathon scope and build history
 

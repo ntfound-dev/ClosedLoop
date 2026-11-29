@@ -39,7 +39,7 @@ flowchart TD
 
 ## Verification
 
-A production Telegram request reached **Resolved** and appeared in the web inbox. CI exercises the touchpad in the Even Hub simulator. A complete run on physical glasses is still pending. [Verification record](docs/verification.md) · [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
+The team recorded a live two-phone demo. A volunteer tagged a Telegram voice note with `/tag`. A coordinator claimed the resulting ticket by voice in the G2 browser preview, then said **“Mark complete.”** The ticket reached **Resolved** when the volunteer tapped **Yes, I got help** in Telegram. Touchpad interactions have been exercised in the Even Hub simulator. Physical Even G2 testing is pending. [Verification record](docs/verification.md) · [CI results](https://github.com/ntfound-dev/ClosedLoop/actions)
 
 ## Documentation
 
@@ -52,4 +52,4 @@ A production Telegram request reached **Resolved** and appeared in the web inbox
 | Run locally or configure production | [Development and hosting](docs/operations.md) |
 | Review security findings, fixes and remaining risks | [Security audit](docs/security-audit.md) |
 | Review test evidence and hardware limitations | [Verification](docs/verification.md) |
-| Record the hackathon walkthrough | [Demo and build history](docs/demo.md) |
+| See what the submitted demo covers | [Demo and build history](docs/demo.md) |

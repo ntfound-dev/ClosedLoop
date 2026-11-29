@@ -1,17 +1,33 @@
 # Verification record
 
-## Verification status
+## Recorded production run
 
-| Surface | What has been checked |
+The project team reports completing and recording the Desk B wristband scenario for its DoraHacks submission using two smartphones. The requester used Telegram on one phone. The coordinator opened the G2 browser preview on the other. Both used the live ClosedLoop backend.
+
+| Step | What the team verified |
 | --- | --- |
-| Production Telegram and web inbox | On 24 November 2026, a second group recorded a real request, claimed it, marked it complete and confirmed it through Telegram. The web inbox displayed **Resolved** and all four timestamps. One account exercised both roles in this manual run. |
-| Desktop inbox | Chromium exercises claim and completion at 1440 px and observes the automatic refresh after simulated requester confirmation. |
-| Even Hub simulator | Automated tests send two touchpad taps to claim and finish a practice ticket, then verify the resolved card after simulated requester confirmation. |
-| G2 pairing and sessions | Automated tests cover single-use codes, group-scoped access, loss of admin rights and reopening the G2 client in the same browser profile. |
-| Physical Even G2 | The installable package is available. An end-to-end run with a live Telegram ticket and taps on physical glasses is still pending. |
+| Request | The volunteer sent a Telegram voice note asking for wristbands and replied to the note with `/tag`. The transcribed request appeared as a ticket in the G2 browser preview. |
+| Claim | The coordinator said **“I’ll handle this.”** The Telegram group received an update identifying who was handling the request. |
+| Handoff | The coordinator said **“Mark complete.”** The ticket entered **Awaiting confirmation**. |
+| Receipt | The original requester tapped **Yes, I got help** in Telegram. The ticket reached **Resolved**, with the claim, handoff and confirmation recorded in its history. |
 
-[Passing browser and simulator checks](https://github.com/ntfound-dev/ClosedLoop/actions/runs/45649209852)
+This run verifies that the team can identify the person responsible and that the requester controls the final confirmation. Voice input in this recording came from a phone microphone. Field adoption, recognition accuracy in a noisy venue and performance on physical glasses remain open questions.
 
-The simulator check uses a local practice ticket. The Telegram delivery test uses two simulated identities. A recorded live run with two people and the production-connected simulator remains pending.
+## Other verification evidence
 
-Voice tests exercise command matching, WAV framing and tagged-note ticket ownership using a test transcript. The operator’s phone walkthrough showed tagged Telegram voice note #4 in the browser preview and navigation by voice. Browser CI uses simulated audio and API responses. OpenAI and Anthropic adapter tests use simulated responses. Live calls to those two providers and a voice run on physical G2 remain unverified.
+| Surface | Evidence |
+| --- | --- |
+| Earlier production test | On 24 November 2026, one account exercised both roles in a second Telegram group. The web inbox displayed **Resolved** and all four timestamps. |
+| Browser voice navigation | An earlier phone walkthrough showed tagged Telegram voice note #4 in the browser preview and navigation by voice. |
+| Groq transcription check | A separate deployment check sent five synthesized English clips through the configured Groq service. Claim, next, previous, status and completion each returned the expected command. A silent clip returned no action. |
+| Browser automation | Chromium checks the interface at three widths. The desktop scenario exercises claim and handoff with simulated requester confirmation. In the [run for commit `e68c360`](https://github.com/ntfound-dev/ClosedLoop/actions/runs/46205874645), the browser UI step failed. An [earlier run](https://github.com/ntfound-dev/ClosedLoop/actions/runs/46205473862) passed. |
+| Even Hub simulator | The simulator job passed in the run for `e68c360`. It sends touchpad taps to claim and finish a local practice ticket, then checks the resolved card after simulated requester confirmation. |
+| Access and voice tests | Automated checks cover single-use pairing codes, group-scoped access, admin revocation, session reopening, command matching, PCM-to-WAV framing and ownership of tagged notes. Browser CI uses simulated audio and API responses. OpenAI and Anthropic adapter tests use simulated responses. |
+
+## Pending verification
+
+- Run the same Telegram request end to end on physical Even G2 glasses. Check the display, touchpad, glasses microphone and final status after the requester confirms.
+- Exercise the Even Hub simulator against a live Telegram group with separate requester and coordinator roles.
+- Verify live calls through the optional OpenAI and Anthropic intent providers.
+
+[Recorded demo sequence](demo.md) · [Telegram setup](telegram.md) · [G2 setup](g2.md)
