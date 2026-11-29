@@ -40,6 +40,11 @@ def check():
                 expect(page.locator("#ticket-detail, #view-switch")).to_have_count(0)
                 expect(page.locator("#glass-status")).to_have_text({"open":"Unassigned", "taken":"Help is on the way", "waiting":"Awaiting confirmation", "done":"Resolved"}[status])
                 expect(page.locator("#history")).to_be_hidden()
+                if status == "waiting":
+                    page.locator("#activity summary").click()
+                    expect(page.locator("#history .timeline-pending")).to_contain_text("Awaiting confirmation")
+                    expect(page.locator("#history .timeline-event:not(.timeline-pending)")).to_have_count(1)
+                    page.locator("#activity summary").click()
                 expect(page.locator("#tickets")).to_be_hidden()
                 expect(page.locator("#confirm")).to_be_hidden()
                 expect(page.locator("#mic")).to_be_visible()

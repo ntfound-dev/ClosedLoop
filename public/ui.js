@@ -231,6 +231,9 @@ function paint(){
     previewMic();
     el('glass-sender').textContent=row?'#'+row.id+' · From '+row.name.slice(0,22):'ClosedLoop';
     el('glass-status').textContent=row?names[row.status]:'Standby';
+    el('glass-status').dataset.status=row?.status || 'idle';
+    el('voice-availability').textContent=data.voiceEnabled?'Available':'Unavailable';
+    el('voice-availability').dataset.ready=String(!!data.voiceEnabled);
     el('glass-message').textContent=row?row.body.slice(0,105):'No requests yet';
     el('glass-next').textContent=row?(buttons[row.status]?.[1] || (row.status==='done'?'Swipe for another card':'Waiting for requester')):'';
     el('position').textContent=(data.queue.indexOf(row)+1)+' / '+data.queue.length;
@@ -267,8 +270,34 @@ function paint(){
   el('act').hidden=!action;el('act').disabled=busy;el('act').textContent=action?.[1] || '';
   el('confirm').hidden=data.live || row?.status!=='waiting';
   el('link').hidden=!row?.link;if(row?.link)el('link').href=row.link;
-  const events=[['created','Received'],['taken',row?.claimant_name?'Claimed by '+row.claimant_name:'Claimed by moderator'],['finished','Marked complete'],['confirmed','Confirmed by requester']];
-  el('history').replaceChildren(...events.filter(([k])=>row?.[k]).map(([k,label])=>item('li',new Date(row[k]).toLocaleTimeString('en-US')+' · '+label)));
+  const events=[
+    ['created','Request received','Telegram request recorded'],
+    ['taken','Claimed',row?.claimant_name?'By '+row.claimant_name:'By moderator'],
+    ['finished','Marked complete','Confirmation requested'],
+    ['confirmed','Resolved','Confirmed by requester']
+  ];
+  const recorded=events.filter(([key])=>row?.[key]);
+  el('activity-summary').textContent=row?'Ticket #'+row.id+' · '+recorded.length+' recorded events':'';
+  const timeline=recorded.map(([key,title,detail])=>{
+    const li=item('li','');li.className='timeline-event';li.dataset.kind=key;
+    const marker=item('span','✓');marker.className='timeline-marker';marker.setAttribute('aria-hidden','true');
+    const content=item('div','');content.className='timeline-copy';
+    content.append(item('strong',title),item('small',detail));
+    const when=new Date(row[key]);const time=item('time','');time.className='timeline-time';
+    if(!Number.isNaN(when.getTime())){
+      time.dateTime=when.toISOString();
+      time.textContent=when.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+      const day=item('small',when.toLocaleDateString('en-US',{month:'short',day:'numeric'}));time.append(day);
+    }
+    li.append(marker,content,time);return li;
+  });
+  if(row?.status==='waiting'){
+    const li=item('li','');li.className='timeline-event timeline-pending';
+    const marker=item('span','');marker.className='timeline-marker';marker.setAttribute('aria-hidden','true');
+    const copy=item('div','');copy.className='timeline-copy';copy.append(item('strong','Awaiting confirmation'),item('small','Waiting for requester in Telegram'));
+    li.append(marker,copy);timeline.push(li);
+  }
+  el('history').replaceChildren(...timeline);
   el('receive-row').hidden=el('delivery-row').hidden=!data.live;
   if(data.live){
     el('receive-state').textContent=data.health.receive==='Webhook'?'Via Telegram webhook':data.health.receive;
