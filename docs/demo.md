@@ -2,6 +2,8 @@
 
 ## Recorded demonstration
 
+[Watch the recorded production run on YouTube](https://youtu.be/cnRK2RYgP9g)
+
 The team used two smartphones, a Telegram group and the production ClosedLoop backend for the DoraHacks recording. The volunteer used Telegram on one phone. The coordinator used the G2 browser preview on the other.
 
 | In the recording | Result |

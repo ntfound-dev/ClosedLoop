@@ -2,6 +2,8 @@
 
 ## Recorded production run
 
+[Watch the recorded production run on YouTube](https://youtu.be/cnRK2RYgP9g)
+
 The project team reports completing and recording the Desk B wristband scenario for its DoraHacks submission using two smartphones. The requester used Telegram on one phone. The coordinator opened the G2 browser preview on the other. Both used the live ClosedLoop backend.
 
 | Step | What the team verified |

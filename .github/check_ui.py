@@ -74,20 +74,23 @@ def check():
             expect(page.locator("#mic")).to_be_enabled()
             expect(page.locator("#act")).to_be_hidden()
             expect(page.locator("#ticket-detail, #view-switch")).to_have_count(0)
-            page.route("**/api/voice", lambda route: route.fulfill(json={"action":"status"}))
-            page.locator("#mic").click()
-            expect(page.locator("#mic-level")).to_be_visible()
-            page.get_by_role("button", name="Stop and send").click(delay=300)
             result = page.locator(".voice-controls #voice-result")
-            expect(result).to_have_text("Ticket #1 · Resolved")
-            expect(page.locator("#error")).to_be_empty()
-            page.locator("#mic").click()
-            expect(result).to_be_empty()
-            page.unroute("**/api/voice")
-            page.route("**/api/voice", lambda route: route.fulfill(json={"action":None,"heard":"next ticket previous ticket"}))
-            page.get_by_role("button", name="Stop and send").click(delay=300)
-            expect(result).to_contain_text("Heard “next ticket previous ticket”")
-            expect(page.locator("#error")).to_be_empty()
+            clips = [
+                ({"action":"status"}, "Ticket #1 · Resolved"),
+                ({"action":None,"heard":"next ticket previous ticket"}, "Heard “next ticket previous ticket”. No action taken."),
+            ]
+            for reply, notice in clips:
+                page.route("**/api/voice", lambda route, answer=reply: route.fulfill(json=answer))
+                page.get_by_role("button", name="Use microphone").click()
+                expect(result).to_be_empty()
+                expect(page.locator("#mic-level")).to_be_visible()
+                page.wait_for_function("document.querySelector('#mic-meter').value > 0")
+                with page.expect_response(lambda response: response.url.endswith("/api/voice") and response.request.method == "POST"):
+                    page.get_by_role("button", name="Stop and send").click()
+                expect(result).to_have_text(notice)
+                expect(page.locator("#glass-status")).to_have_text("Resolved")
+                expect(page.locator("#error")).to_be_empty()
+                page.unroute("**/api/voice")
             if width == 1440:
                 row["status"] = "open"
                 row["claimant_name"] = "Alex"

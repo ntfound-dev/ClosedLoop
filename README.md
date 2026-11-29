@@ -4,6 +4,12 @@ ClosedLoop gives Telegram group admins a queue of requests that need a response.
 
 [Add the Telegram bot](https://t.me/ClosedLoopDemo_bot?startgroup=setup) · [Open the admin inbox](https://closedloop-two.vercel.app)
 
+## Watch the demo
+
+[![Watch ClosedLoop claim a Telegram request by voice in the G2 browser preview](docs/media/closedloop-demo.jpg)](https://youtu.be/cnRK2RYgP9g)
+
+[Watch the two-phone demo on YouTube](https://youtu.be/cnRK2RYgP9g)
+
 ## Try it in your group
 
 1. As a group member, send `/req@ClosedLoopDemo_bot Desk B needs more wristbands.`
