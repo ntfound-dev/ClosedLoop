@@ -80,7 +80,7 @@ def check():
                 ({"action":None,"heard":"next ticket previous ticket"}, "Heard “next ticket previous ticket”. No action taken."),
             ]
             for reply, notice in clips:
-                page.route("**/api/voice", lambda route, answer=reply: route.fulfill(json=answer))
+                page.route("**/api/voice", lambda route: route.fulfill(json=reply))
                 page.get_by_role("button", name="Use microphone").click()
                 expect(result).to_be_empty()
                 expect(page.locator("#mic-level")).to_be_visible()
