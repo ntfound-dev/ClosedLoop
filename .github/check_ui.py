@@ -34,7 +34,11 @@ def check():
                     "health": {"receive":"Webhook","send":"Ready"}
                 }))
                 page.reload()
-                expect(page.locator("#body")).to_have_text("Registration link")
+                expect(page.locator("#page-title")).to_have_text("G2 browser preview")
+                expect(page.locator("#glass-preview")).to_be_visible()
+                expect(page.locator("#glass-message")).to_have_text("Registration link")
+                expect(page.locator("#ticket-detail, #view-switch")).to_have_count(0)
+                expect(page.locator("#glass-status")).to_have_text({"open":"Unassigned", "taken":"Help is on the way", "waiting":"Awaiting confirmation", "done":"Resolved"}[status])
                 expect(page.locator("#history")).to_be_hidden()
                 expect(page.locator("#tickets")).to_be_hidden()
                 expect(page.locator("#confirm")).to_be_hidden()
@@ -55,16 +59,15 @@ def check():
                     expect(page.locator("#mic")).to_be_enabled()
                     expect(page.locator("#act")).to_be_hidden()
                 if status == "done":
-                    expect(page.locator("#state")).to_contain_text("Resolved")
+                    expect(page.locator("#glass-status")).to_contain_text("Resolved")
                     page.screenshot(path=f"screenshots/admin-{width}.png")
-            page.get_by_role("link", name="Open G2 preview").click()
+            page.goto(f"http://127.0.0.1:{server.server_port}/?view=g2")
             expect(page.locator("#glass-preview")).to_contain_text("Registration link")
             expect(page.locator("#glass-preview")).to_contain_text("Resolved")
             expect(page.locator("#mic")).to_be_visible()
             expect(page.locator("#mic")).to_be_enabled()
             expect(page.locator("#act")).to_be_hidden()
-            page.get_by_role("link", name="Back to inbox").click()
-            expect(page.locator("#ticket-detail")).to_be_visible()
+            expect(page.locator("#ticket-detail, #view-switch")).to_have_count(0)
             page.route("**/api/voice", lambda route: route.fulfill(json={"action":"status"}))
             page.locator("#mic").click()
             expect(page.locator("#mic-level")).to_be_visible()
@@ -96,11 +99,11 @@ def check():
                 page.reload()
                 page.get_by_role("button", name="I’ll handle this", exact=True).click()
                 page.get_by_role("button", name="Ask for confirmation", exact=True).click()
-                expect(page.locator("#state")).to_contain_text("Waiting for the requester")
+                expect(page.locator("#glass-status")).to_have_text("Awaiting confirmation")
                 expect(page.locator("#confirm")).to_be_hidden()
                 # Simulate the backend state after the requester confirms in Telegram.
                 row["status"] = "done"
-                expect(page.locator("#state")).to_contain_text("Resolved", timeout=20000)
+                expect(page.locator("#glass-status")).to_contain_text("Resolved", timeout=20000)
             assert not errors, errors
             page.close()
         # A temporary login failure keeps the grant. Replaying a spent grant may

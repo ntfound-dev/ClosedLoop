@@ -1,14 +1,6 @@
 const el=id=>document.getElementById(id);
 const deviceApp=document.documentElement.hasAttribute('data-even');
-const preview=!deviceApp && new URLSearchParams(location.search).get('view')==='g2';
-el('view-switch').hidden=deviceApp;
-if(preview){
-  el('page-title').textContent='G2 browser preview';
-  el('view-switch').textContent='Back to inbox';
-  el('view-switch').href=location.pathname;
-  el('ticket-detail').hidden=true;
-  el('glass-preview').hidden=false;
-}
+if(deviceApp)el('page-title').textContent='ClosedLoop G2';
 const deviceOrigin='https://closedloop-two.vercel.app';
 const sessionKey='closedloop-g2';
 let deviceSession=null;
@@ -88,8 +80,9 @@ function watchInput(stream){
 }
 
 function previewMic(){
-  if(!preview)return;
-  const cue=micSession?.phase || micCue(current(),snapshot?.voiceEnabled && navigator.mediaDevices?.getUserMedia && window.MediaRecorder,'Ready');
+  const cue=deviceApp
+    ? micCue(current(),snapshot?.voiceEnabled,'Hold to speak')
+    : micSession?.phase || micCue(current(),snapshot?.voiceEnabled && navigator.mediaDevices?.getUserMedia && window.MediaRecorder,'Ready');
   el('glass-mic').textContent=cue;
 }
 function browserControls(data,row){
@@ -209,7 +202,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function paint(){
   const row=current(), data=snapshot;
-  if(preview){
+  {
     previewMic();
     el('glass-sender').textContent=row?'#'+row.id+' · From '+row.name.slice(0,22):'ClosedLoop';
     el('glass-status').textContent=row?names[row.status]:'Standby';
@@ -244,10 +237,7 @@ function paint(){
     b.onclick=()=>{selected=r.id;el('tickets').open=false;el('activity').open=false;paint();};return b;
   }));
   if(!row) el('list').append(item('p',data.live?'Waiting for a /req request from the group.':'Add a sample request to start your queue.'));
-  el('meta').textContent=row?'#'+row.id+' · From '+row.name:'';
-  el('body').textContent=row?.body || 'No requests yet';
-  const statusText={open:'Who can help? Take this request to let the group know.',taken:row?.claimant_name?'In progress · '+row.claimant_name:'In progress',waiting:'Waiting for the requester to confirm in Telegram.',done:'Resolved · '+(row?.name || 'The requester')+' confirmed they got help.'};
-  el('state').textContent=row ? statusText[row.status] : data.live ? 'Requests from your Telegram group will appear here.' : 'Add a sample request to begin.';
+
   const action=buttons[row?.status];
   el('act').hidden=!action;el('act').disabled=busy;el('act').textContent=action?.[1] || '';
   el('confirm').hidden=data.live || row?.status!=='waiting';
